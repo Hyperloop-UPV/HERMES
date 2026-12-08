@@ -15,47 +15,48 @@ package simulator_platform
  */
 
 import "core:os"
-import "core:fmt"
 import "core:log"
-import "core:c/libc"
 
 import win "core:sys/windows"
 
-@(private="file")
-internal_signal_handler: proc "contextless"()
+//@(private="file")
+//internal_signal_handler: proc "contextless"()
 
-@(private="file")
-signal_handler :: proc "system"(ctrl_type: win.DWORD) -> win.BOOL
-{
-  libc.printf("in windows signal handler\n")
-  if (ctrl_type == win.CTRL_C_EVENT) || (ctrl_type == win.CTRL_BREAK_EVENT) || (ctrl_type == win.CTRL_CLOSE_EVENT) {
-    if internal_signal_handler != nil {
-      internal_signal_handler()
-    }
-    os.exit(1)
-    // (never gets here) return true
-  }
-  // we don't handle other ctrl_type events here
-  return false
-}
+// TODO: Signal handler without using libc on windows...
+//       This should work but it doesn't, not sure why
 
-setup_signal_handler :: proc(handler: proc "contextless"())
-{
-  internal_signal_handler = handler
+//@(private="file")
+//signal_handler :: proc "system"(ctrl_type: win.DWORD) -> win.BOOL
+//{
+//  libc.printf("in windows signal handler\n")
+//  if (ctrl_type == win.CTRL_C_EVENT) || (ctrl_type == win.CTRL_BREAK_EVENT) || (ctrl_type == win.CTRL_CLOSE_EVENT) {
+//    if internal_signal_handler != nil {
+//      internal_signal_handler()
+//    }
+//    os.exit(1)
+//    // (never gets here) return true
+//  }
+//  // we don't handle other ctrl_type events here
+//  return false
+//}
 
-  if !win.SetConsoleCtrlHandler(signal_handler, win.TRUE) {
-    fmt.eprintfln("[win32] Could not set signal handler: %v", win.GetLastError())
-    os.exit(1)
-  }
-
-  // Do we want to catch the following:
-	// - Asserts and panics;
-	// - Out of Bounds exeptions;
-	// - Arithmetic errors; and
-	// - Segmentation faults (illegal memory access).
-	// ? Then use this
-	// win.AddVectoredExceptionHandler(0, signal_handler)
-}
+//setup_signal_handler :: proc(handler: proc "contextless"())
+//{
+//  internal_signal_handler = handler
+//
+//  if !win.SetConsoleCtrlHandler(signal_handler, win.TRUE) {
+//    fmt.eprintfln("[win32] Could not set signal handler: %v", win.GetLastError())
+//    os.exit(1)
+//  }
+//
+//  // Do we want to catch the following:
+//	// - Asserts and panics;
+//	// - Out of Bounds exeptions;
+//	// - Arithmetic errors; and
+//	// - Segmentation faults (illegal memory access).
+//	// ? Then use this
+//	// win.AddVectoredExceptionHandler(0, signal_handler)
+//}
 
 init_memory :: proc(totalMem: uint) -> rawptr
 {

@@ -3,12 +3,10 @@
 #+vet unused-variables
 #+vet unused-imports
 #+vet shadowing
-#+build linux, darwin, freebsd, openbsd, netbsd
 package simulator_platform
 
 /* File containing
  *  - OS specific implementations of any needed functionality in standard library
- * for OSes other than windows
  *
  * Created on: 13 oct. 2026
  *   Author: victor
