@@ -96,7 +96,7 @@ init_memory :: proc(totalMem: uint) -> rawptr
   errno = cast(^linux.Errno)libc.errno()
 
   flags := (
-    i32(linux.Eventfd_Flags{.CLOEXEC, .NONBLOCK}) |
+    (cast(^i32)(&linux.Eventfd_Flags{.CLOEXEC, .NONBLOCK}))^ |
     UFFD_USER_MODE_ONLY
   )
 
