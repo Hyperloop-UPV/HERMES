@@ -86,7 +86,7 @@ gather_memory_info :: proc(memory: ^peripherals.Memory)
 
   types := reflect.struct_field_types(mcu.Raw_Memory)
   for type_info in types {
-    ptr := type_info.variant.(reflect.Type_Info_Pointer)
+    ptr := type_info.variant.(^reflect.Type_Info_Pointer)
     ptr_type := ptr.elem
 
     pageCount := (u32(ptr_type.size - 1) / u32(mem.PAGE_SIZE)) + 1
@@ -158,7 +158,7 @@ create_board :: proc(dllpath: string, recv_channels: []chan.Chan(plugin.Recv_Eve
   // so we allocate all of the peripherals first then call setup() on all
   mem_current := memory.base
   for type_info, idx in types {
-    ptr := type_info.variant.(reflect.Type_Info_Pointer)
+    ptr := type_info.variant.(^reflect.Type_Info_Pointer)
     ptr_type := ptr.elem
 
     pageCount := (u32(ptr_type.size - 1) / u32(mem.PAGE_SIZE)) + 1

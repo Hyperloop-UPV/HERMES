@@ -90,7 +90,7 @@ parse_json_object_field :: proc(file, field, from: string, parent: json.Object, 
     if !obligatory {
       return T{}
     }
-    type_info := type_info_of(T).variant.(runtime.Type_Info_Named)
+    type_info := type_info_of(T).variant.(^runtime.Type_Info_Named)
     fmt.eprintfln(
       "Could not parse cfg from '%s': expected %s to have a \"%s\" %s",
       file, from, field,

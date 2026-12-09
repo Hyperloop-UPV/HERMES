@@ -258,35 +258,35 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
   indent := string(indent_buf[:indentation])
 
   switch v in reflect.type_info_base(type).variant {
-    case runtime.Type_Info_Named: {
+    case ^runtime.Type_Info_Named: {
       // should not be a field in a struct
       assert(false)
     }
-    case runtime.Type_Info_Parameters: {
+    case ^runtime.Type_Info_Parameters: {
       // should not be a field in a struct
       assert(false)
     }
 
-    case runtime.Type_Info_Complex: { assert(false, "unsupported") }
-    case runtime.Type_Info_Quaternion: { assert(false, "unsupported") }
-    case runtime.Type_Info_Any: { assert(false, "unsupported") }
-    case runtime.Type_Info_Type_Id: { assert(false, "unsupported") }
-    case runtime.Type_Info_Enumerated_Array: { assert(false, "unsupported") }
-    case runtime.Type_Info_Union: { assert(false, "unsupported") }
-    case runtime.Type_Info_Map: {
+    case ^runtime.Type_Info_Complex: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Quaternion: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Any: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Type_Id: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Enumerated_Array: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Union: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Map: {
       write_string(f, fmt.tprintf("uint8_t %s[%d]", name, size_of(runtime.Raw_Map)))
       return
     }
-    case runtime.Type_Info_Simd_Vector: { assert(false, "unsupported") }
-    case runtime.Type_Info_Matrix: { assert(false, "unsupported") }
-    case runtime.Type_Info_Soa_Pointer: { assert(false, "unsupported") }
-    case runtime.Type_Info_Bit_Field: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Simd_Vector: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Matrix: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Soa_Pointer: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Bit_Field: { assert(false, "unsupported") }
     // NOTE: not sure about fixed capacity dynamic array, might be easy but I don't
     //       think I have debug info for it so I can't know the implementation without
     //       looking at the odin compiler source code
-    case runtime.Type_Info_Fixed_Capacity_Dynamic_Array: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Fixed_Capacity_Dynamic_Array: { assert(false, "unsupported") }
 
-    case runtime.Type_Info_Integer: {
+    case ^runtime.Type_Info_Integer: {
       type_name: string
       switch type.size {
         case 1: type_name = "int8_t" if v.signed else "uint8_t"
@@ -299,11 +299,11 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
       write_string(f, s)
     }
 
-    case runtime.Type_Info_Rune: {
+    case ^runtime.Type_Info_Rune: {
       write_string(f, "uint32_t")
     }
 
-    case runtime.Type_Info_Float: {
+    case ^runtime.Type_Info_Float: {
       type_name: string
       switch type.size {
         case 4: type_name = "float"
@@ -313,19 +313,19 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
       write_string(f, type_name)
     }
 
-    case runtime.Type_Info_String: {
+    case ^runtime.Type_Info_String: {
       // odin cstring and odin string (utf8 encoded)
       type_name := "const char*" if v.is_cstring else \
         "struct { const char* items; size_t count; }"
       write_string(f, type_name)
     }
 
-    case runtime.Type_Info_Boolean: {
+    case ^runtime.Type_Info_Boolean: {
       write_string(f, "bool")
     }
 
     // prefer int *a from int * a
-    case runtime.Type_Info_Pointer: {
+    case ^runtime.Type_Info_Pointer: {
       // e.g. "int*", "void*"
       if v.elem == nil {
         write_string(f, "void *")
@@ -338,7 +338,7 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
         return
       }
     }
-    case runtime.Type_Info_Multi_Pointer: {
+    case ^runtime.Type_Info_Multi_Pointer: {
       // multi pointer is the same for C as pointer
       if v.elem == nil {
         write_string(f, "void *")
@@ -352,7 +352,7 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
       }
     }
 
-    case runtime.Type_Info_Procedure: {
+    case ^runtime.Type_Info_Procedure: {
       // commented out because odin "core:sync/chan" chan.Chan uses procedures as attributes
       //CDecl :: 3
       //fmt.assertf(v.convention == runtime.Calling_Convention(CDecl),
@@ -362,7 +362,7 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
 
       result_types: []^runtime.Type_Info
       if v.results != nil {
-        results := v.results.variant.(runtime.Type_Info_Parameters)
+        results := v.results.variant.(^runtime.Type_Info_Parameters)
         // commented out because odin "core:sync/chan" chan.Chan uses procedures with more than 1 return value
         //fmt.assertf(len(results.types) <= 1, "procedures with more than one return are not supported")
         result_types = results.types
@@ -378,7 +378,7 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
       write_string(f, ")(")
 
       if v.params != nil {
-        params := v.params.variant.(runtime.Type_Info_Parameters)
+        params := v.params.variant.(^runtime.Type_Info_Parameters)
         for idx := 0; idx < len(params.types); idx += 1 {
           C_print_any_elem_from_odin(f, params.types[idx], params.names[idx], known_type_names, indentation, indent_width)
           if idx != (len(params.types) - 1) {
@@ -391,30 +391,30 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
       return
     }
 
-    case runtime.Type_Info_Array: {
+    case ^runtime.Type_Info_Array: {
       C_print_any_elem_from_odin(f, v.elem, "", known_type_names, indentation, indent_width)
       write_string(f, fmt.tprintf("%s[%d]", name, v.count))
       return
     }
 
-    case runtime.Type_Info_Dynamic_Array: {
+    case ^runtime.Type_Info_Dynamic_Array: {
       // [dynamic]type -> struct{ type* items; size_t count; size_t capacity; }
       write_string(f, "struct{ ")
       C_print_any_elem_from_odin(f, v.elem, "", known_type_names, indentation, indent_width)
       write_string(f, "* items; size_t count; size_t capacity; }")
     }
 
-    case runtime.Type_Info_Slice: {
+    case ^runtime.Type_Info_Slice: {
       // []type -> struct{ const type* items; size_t count; }
       write_string(f, "struct{ const ")
       C_print_any_elem_from_odin(f, v.elem, "", known_type_names, indentation, indent_width)
       write_string(f, "* items; size_t count; }")
     }
 
-    case runtime.Type_Info_Struct: {
+    case ^runtime.Type_Info_Struct: {
       found: bool = false
 
-      named, is_named := type.variant.(runtime.Type_Info_Named)
+      named, is_named := type.variant.(^runtime.Type_Info_Named)
       if is_named {
         _, found = slice.linear_search(known_type_names, named.name)
         if found {
@@ -439,13 +439,13 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
       }
     }
 
-    case runtime.Type_Info_Enum: {
-      named := type.variant.(runtime.Type_Info_Named)
+    case ^runtime.Type_Info_Enum: {
+      named := type.variant.(^runtime.Type_Info_Named)
       write_string(f, prefix)
       write_string(f, named.name)
     }
 
-    case runtime.Type_Info_Bit_Set: {
+    case ^runtime.Type_Info_Bit_Set: {
       // bit_set[Type; Underlying] -> Underlying
       C_print_any_elem_from_odin(f, v.underlying, "", known_type_names)
     }
@@ -455,7 +455,7 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
   write_string(f, name)
 }
 
-C_struct_from_odin_struct :: proc(f: ^os.File, t: reflect.Type_Info_Struct, known_type_names: []string, indentation := 2, indent_width := 2, prefix := "Plugin_")
+C_struct_from_odin_struct :: proc(f: ^os.File, t: ^reflect.Type_Info_Struct, known_type_names: []string, indentation := 2, indent_width := 2, prefix := "Plugin_")
 {
   indent_buf: [32]u8
   mem.set(&indent_buf, ' ', len(indent_buf))
@@ -468,7 +468,7 @@ C_struct_from_odin_struct :: proc(f: ^os.File, t: reflect.Type_Info_Struct, know
     write_string(f, indent)
     found: bool = false
     if reflect.is_struct(type) {
-      named := type.variant.(runtime.Type_Info_Named)
+      named := type.variant.(^runtime.Type_Info_Named)
       _, found = slice.linear_search(known_type_names, named.name)
       if found {
         write_string(f, prefix)
@@ -500,8 +500,8 @@ do_plugin_codegen :: proc() -> bool
     write_string(f, is_struct ? "struct " : "union ")
     write_string(f, name_with_prefix)
     write_string(f, " {\n")
-    type_named := type_info_of(T).variant.(runtime.Type_Info_Named)
-    type := type_named.base.variant.(runtime.Type_Info_Struct)
+    type_named := type_info_of(T).variant.(^runtime.Type_Info_Named)
+    type := type_named.base.variant.(^runtime.Type_Info_Struct)
     C_struct_from_odin_struct(f, type, known_structs, prefix = prefix)
     write_string(f, "};\n\n")
   }

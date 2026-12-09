@@ -21,12 +21,12 @@ import "core:time"
 import "core:sync"
 import "core:thread"
 import "core:dynlib"
+import "core:terminal"
 import "core:sync/chan"
 import "core:c/libc"
 
 import custom_log "logger"
 import spall "spall_wrapper"
-import platform "sim_platform"
 import peripherals "sim_peripherals"
 
 import mcu "mcu:stm32h723xx"
@@ -96,10 +96,10 @@ global_should_quit: bool
 plugin_threads: []^thread.Thread
 fw_threads: []^thread.Thread
 
-sim_signal_handler :: proc "contextless"()
+sim_termination_handler :: proc "contextless"(rawdata: rawptr) -> bool
 {
-  libc.printf("recieved signal, closing simulator...\n")
-  context = runtime.default_context()
+  context = (cast(^runtime.Context)(rawdata))^
+  libc.puts("recieved signal, closing simulator...\n")
 
   // we wait for fw threads first because they will likely exit before plugin threads
 
@@ -108,13 +108,20 @@ sim_signal_handler :: proc "contextless"()
   thread.join_multiple(..fw_threads[:])
   // wait until plugin threads quit 'voluntarily'
   thread.join_multiple(..plugin_threads[:])
+
+  // fall through after
+  return false
 }
 
 /* --------------------------------------------- */
 
 main :: proc()
 {
-  platform.setup_signal_handler(sim_signal_handler)
+  Odin_Context :: struct {
+    ctx: runtime.Context,
+  }
+  odin_context := Odin_Context{ctx = context}
+  terminal.set_termination_handler(sim_termination_handler, rawptr(&odin_context))
 
   opt := cmdline_parse()
   defer cmdline_destroy(&opt)
