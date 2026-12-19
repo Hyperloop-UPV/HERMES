@@ -1,5 +1,5 @@
-#define VL_BUILD_IMPLEMENTATION
-#include "include/vl_build.h"
+#define VICLIB_IMPLEMENTATION
+#include "include/viclib.h"
 
 #if OS_WINDOWS
 #define CCompiler CCompiler_MSVC

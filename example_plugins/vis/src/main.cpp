@@ -370,6 +370,7 @@ void Plot_SysTickGraph(Plugin_Memory *mem, float oldest)
 
 void MicrocontrollerWindow(Plugin_Memory *mem)
 {
+  (void)mem;
   // TODO
   // img_size being width & height in an ImVec2
   // ImGui::Image((ImTextureRef)(intptr_t)texture, img_size)
