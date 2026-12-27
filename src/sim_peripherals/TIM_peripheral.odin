@@ -490,9 +490,6 @@ TIM_handler :: proc(rawctx, this_rawctx: rawptr)
     )
     ctx.tim.ARR &= 0x0000_FFFF
   }
-
-  // TODO: Check for invalid writes
-  //  e.g. changing from upcounter to downcounter in a timer that does not support it.
 }
 
 TIM_step :: proc(rawctx, this_rawctx: rawptr, step_time: time.Duration)
