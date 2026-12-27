@@ -404,6 +404,10 @@ TIM_Context :: struct {
    */
   only_supports_upcounting: b8,
 
+  // cached values (to avoid using lots of bitwise ops in step())
+
+  // true when CR1 CEN is 1 else false
+  counting: b8,
   counting_mode: Counting_Mode,
   interrupt_mode: Interrupt_Mode,
 
@@ -428,6 +432,8 @@ TIM_handler :: proc(rawctx, this_rawctx: rawptr)
 
   if ctx.tim.CR1 != ctx.prev_cr1 {
     diff_bits := ~(ctx.tim.CR1 & ctx.prev_cr1)
+
+    ctx.counting = b8((ctx.tim.CR1 >> CR1_CEN_Offset) & 1) && ctx.tim.ARR != 0
 
     if (diff_bits & (1 << CR1_CEN_Offset)) != 0 {
       event: plugin.Recv_Event
@@ -498,8 +504,7 @@ TIM_step :: proc(rawctx, this_rawctx: rawptr, step_time: time.Duration)
   ctx := cast(^TIM_Context)this_rawctx
 
   rcc_is_on := (ctx.rcc_enabled_reg^ & (1 << u32(ctx.rcc_enabled_bit))) != 0
-  cen_is_on := (ctx.tim.CR1 & (1 << CR1_CEN_Offset)) != 0
-  if rcc_is_on && cen_is_on && ctx.tim.ARR != 0 {
+  if rcc_is_on && ctx.counting {
     // the timer clock is on and the counter is enabled
 
     // TODO: Make sure to use the whole clock tree here.
@@ -537,9 +542,12 @@ TIM_step :: proc(rawctx, this_rawctx: rawptr, step_time: time.Duration)
 
     if shouldChangeDirection {
       // XOR only the DIR bit, keep the rest the same
-      ctx.tim.CR1 =
+      newCR1 :=
         (ctx.tim.CR1 & (1 << CR1_DIR_Offset)) |
         (~ctx.tim.CR1 & (1 << CR1_DIR_Offset))
+
+      ctx.prev_cr1 = newCR1
+      ctx.tim.CR1 = newCR1
     }
 
     ctx.tim.CNT = u32(new_cnt) & ctx.cnt_arr_mask
