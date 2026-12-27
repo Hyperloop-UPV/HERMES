@@ -125,10 +125,8 @@ GPIO_handler :: proc(rawctx, this_rawctx: rawptr)
       new_bits &= ~(1 << idx)
 
       event.as.gpio.value = (ctx.gpio.ODR & (1 << idx)) >> idx
-      variant := plugin.Recv_Event_Variant(
-        u32(ctx.letter - 'A')*0x10 + idx,
-      )
-      enqueue_event(memory, &event, .GPIO, variant)
+      event.variant = u32(ctx.letter - 'A')*0x10 + idx
+      enqueue_event(memory, &event, .GPIO)
     }
   }
 }

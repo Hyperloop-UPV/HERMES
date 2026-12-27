@@ -43,7 +43,8 @@ call_interrupt :: proc(memory: ^Memory, int_idx: u8)
 
   event: plugin.Recv_Event
   event.as.nvic.interrupt_idx = int_idx
-  enqueue_event(memory, &event, .NVIC, .NVIC_Interrupt)
+  event.variant = u32(plugin.NVIC_Recv_Event_Variant.NVIC_Interrupt)
+  enqueue_event(memory, &event, .NVIC)
 }
 
 NVIC_handler :: proc(rawctx, this_rawctx: rawptr)

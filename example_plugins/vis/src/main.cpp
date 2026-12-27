@@ -221,7 +221,7 @@ DLLEXPORT bool Plugin_init(void *memory, Plugin_API *api, const char *board_name
   bool ok = true;
   // subscribe to all gpio events
   for(uint8_t i = 0; i < Recv_Event_Variant_GPIO_PK15; i++) {
-    ok = ok && api->subscribe_event(memory, plugin_id, Recv_Event_Kind_GPIO, (Plugin_Recv_Event_Variant)i);
+    ok = ok && api->subscribe_event(memory, plugin_id, Recv_Event_Kind_GPIO, (uint32_t)i);
   }
   ok = ok && api->subscribe_event(memory, plugin_id, Recv_Event_Kind_SysTick, Recv_Event_Variant_SysTick_Interrupt);
   if(!ok) {

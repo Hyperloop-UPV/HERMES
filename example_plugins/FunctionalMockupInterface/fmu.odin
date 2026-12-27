@@ -64,10 +64,10 @@ FunctionalMockupUnit :: struct {
 
 fmu_log :: proc "c"(env: fmi3.InstanceEnvironment, status: fmi3.Status,
                     category, message: fmi3.String) {
-    if env == nil { return }
-    fmu := cast(^FunctionalMockupUnit)env
-    context = fmu.odin_ctx
-    fmt.eprintfln("[FMU %v] %s: %s", status, category, message)
+  if env == nil { return }
+  fmu := cast(^FunctionalMockupUnit)env
+  context = fmu.odin_ctx
+  fmt.eprintfln("[FMU %v] %s: %s", status, category, message)
 }
 
 fmu_load :: proc(path: string) -> (fmu: FunctionalMockupUnit, ok: bool)

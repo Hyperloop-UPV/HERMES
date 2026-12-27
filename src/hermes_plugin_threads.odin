@@ -81,14 +81,14 @@ Plugin_check_version :: proc "c"(version: cstring) -> bool
   return string(version) == plugin.API_VERSION
 }
 
-Plugin_subscribe_event :: proc "c"(rawmem: rawptr, id: plugin.Id, kind: plugin.Recv_Event_Kind, variant: plugin.Recv_Event_Variant) -> bool
+Plugin_subscribe_event :: proc "c"(rawmem: rawptr, id: plugin.Id, kind_u32: u32, variant_u32: u32) -> bool
 {
   memory := cast(^peripherals.Memory)rawmem
   context = memory.odin_ctx
 
   key := peripherals.Plugin_Event_Key {
-    kind = kind,
-    variant = variant,
+    kind = kind_u32,
+    variant = variant_u32,
   }
 
   subscribers := memory.subscribed_events[key]
@@ -113,14 +113,14 @@ Plugin_wait_event :: proc "c"(channel: plugin.Recv_Channel, event: ^plugin.Recv_
   return chan.recv_raw(ch, event)
 }
 
-Plugin_add_watch_event :: proc "c"(rawmem: rawptr, id: plugin.Id, kind: plugin.Recv_Event_Kind, variant: plugin.Recv_Event_Variant, callback: plugin.Watch_Event_Proc_Callback, ctx: rawptr) -> bool
+Plugin_add_watch_event :: proc "c"(rawmem: rawptr, id: plugin.Id, kind_u32, variant_u32: u32, callback: plugin.Watch_Event_Proc_Callback, ctx: rawptr) -> bool
 {
   memory := cast(^peripherals.Memory)rawmem
   context = memory.odin_ctx
 
   key := peripherals.Plugin_Event_Key {
-    kind = kind,
-    variant = variant,
+    kind = kind_u32,
+    variant = variant_u32,
   }
 
   watch, found := memory.event_watch[key]

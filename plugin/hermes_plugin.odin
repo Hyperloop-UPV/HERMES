@@ -16,7 +16,7 @@ import "core:dynlib"
 
 API_VERSION_MAJOR :: "0"
 API_VERSION_MINOR :: "3"
-API_VERSION_PATCH :: "0"
+API_VERSION_PATCH :: "1"
 API_VERSION :: API_VERSION_MAJOR + "." + API_VERSION_MINOR + "." + API_VERSION_PATCH
 
 /*
@@ -58,9 +58,8 @@ Recv_Event_Kind :: enum u32 {
   Count = 5,
 }
 
-Recv_Event_Variant :: enum u32 {
-  /* GPIO event variants */
-
+/* GPIO event variants */
+GPIO_Recv_Event_Variant :: enum u32 {
   // GPIOA pins
   GPIO_PA0  = 0x0,
   GPIO_PA1  = 0x1,
@@ -258,18 +257,27 @@ Recv_Event_Variant :: enum u32 {
   GPIO_PK13 = 0xAD,
   GPIO_PK14 = 0xAE,
   GPIO_PK15 = 0xAF,
+}
 
-  /* SysTick event variants */
-
+/* SysTick event variants */
+SysTick_Recv_Event_Variant :: enum u32 {
+  // SysTick interrupt was called
   SysTick_Interrupt = 0,
+}
 
-  /* NVIC event variants */
-
+/* NVIC event variants */
+NVIC_Recv_Event_Variant :: enum u32 {
+  // An interrupt from the NVIC was called
   NVIC_Interrupt = 0,
+}
 
-  /* TIM event variants */
+TIM_CEN_Variant_Start :: 30
 
-  // some timers don't exist
+/* TIM event variants */
+TIM_Recv_Event_Variant :: enum u32 {
+  /* Some timers don't exist */
+  /* TIM interrupt got called */
+
   TIM1_UP_Interrupt = 1,
   TIM2_UP_Interrupt = 2,
   TIM3_UP_Interrupt = 3,
@@ -294,6 +302,40 @@ Recv_Event_Variant :: enum u32 {
   //TIM22_UP_Interrupt = 22,
   TIM23_UP_Interrupt = 23,
   TIM24_UP_Interrupt = 24,
+
+  /* TIM counter was enabled/disabled */
+
+  TIM1_CEN = TIM_CEN_Variant_Start + 1,
+  TIM2_CEN = TIM_CEN_Variant_Start + 2,
+  TIM3_CEN = TIM_CEN_Variant_Start + 3,
+  TIM4_CEN = TIM_CEN_Variant_Start + 4,
+  TIM5_CEN = TIM_CEN_Variant_Start + 5,
+  TIM6_CEN = TIM_CEN_Variant_Start + 6,
+  TIM7_CEN = TIM_CEN_Variant_Start + 7,
+  TIM8_CEN = TIM_CEN_Variant_Start + 8,
+  //TIM9_CEN = TIM_CEN_Variant_Start + 9,
+  //TIM10_CEN = TIM_CEN_Variant_Start + 10,
+  //TIM11_CEN = TIM_CEN_Variant_Start + 11,
+  TIM12_CEN = TIM_CEN_Variant_Start + 12,
+  TIM13_CEN = TIM_CEN_Variant_Start + 13,
+  TIM14_CEN = TIM_CEN_Variant_Start + 14,
+  TIM15_CEN = TIM_CEN_Variant_Start + 15,
+  TIM16_CEN = TIM_CEN_Variant_Start + 16,
+  TIM17_CEN = TIM_CEN_Variant_Start + 17,
+  //TIM18_CEN = TIM_CEN_Variant_Start + 18,
+  //TIM19_CEN = TIM_CEN_Variant_Start + 19,
+  //TIM20_CEN = TIM_CEN_Variant_Start + 20,
+  //TIM21_CEN = TIM_CEN_Variant_Start + 21,
+  //TIM22_CEN = TIM_CEN_Variant_Start + 22,
+  TIM23_CEN = TIM_CEN_Variant_Start + 23,
+  TIM24_CEN = TIM_CEN_Variant_Start + 24,
+}
+
+Recv_Event_Variant :: struct #raw_union {
+  gpio: GPIO_Recv_Event_Variant,
+  systick: SysTick_Recv_Event_Variant,
+  nvic: NVIC_Recv_Event_Variant,
+  tim: TIM_Recv_Event_Variant,
 }
 
 /* Port and pin are given by `Recv_Event` variant */
@@ -316,8 +358,8 @@ NVIC_Recv_Event :: struct {
 
 /* Which interrupt was called given by `Recv_Event` variant */
 TIM_Recv_Event :: struct {
-  /* always 1, specifies when a TIM interrupt was called */
-  dummy: u8,
+  /* when event variant is TIMx_CEN, if the timer counter has been enabled or disabled */
+  counter_enabled: u8,
 }
 
 Recv_Event_Info :: struct #raw_union {
@@ -358,7 +400,7 @@ Send_Event_Kind :: enum u32 {
 }
 
 /* For now, only GPIO is included and the variants are the same */
-Send_Event_Variant :: Recv_Event_Variant
+Send_Event_Variant :: GPIO_Recv_Event_Variant
 
 GPIO_Send_Event :: struct {
   /* 0 or 1 */
@@ -454,7 +496,7 @@ Arguments:
 Returns:
  - if the operation succeeded or not
 */
-Subscribe_Event_Proc :: #type proc "c"(memory: rawptr, id: Id, kind: Recv_Event_Kind, variant: Recv_Event_Variant) -> bool
+Subscribe_Event_Proc :: #type proc "c"(memory: rawptr, id: Id, kind: u32, variant: u32) -> bool
 
 /*
 Procedure to call in `Update_Proc` to check for any new events in this plugin's event queue
@@ -500,8 +542,8 @@ Returns:
 Add_Watch_Event_Proc :: #type proc "c"(
   memory: rawptr,
   id: Id,
-  kind: Recv_Event_Kind,
-  variant: Recv_Event_Variant,
+  kind: u32,
+  variant: u32,
   callback: Watch_Event_Proc_Callback,
   ctx: rawptr,
 ) -> bool

@@ -84,8 +84,8 @@ Board_API :: struct {
 }
 
 Plugin_Event_Key :: struct {
-  kind: plugin.Recv_Event_Kind,
-  variant: plugin.Recv_Event_Variant,
+  kind: u32,
+  variant: u32,
 }
 Plugin_Event_Watch_Data :: struct {
   callback: plugin.Watch_Event_Proc_Callback,
@@ -446,11 +446,13 @@ Memory :: struct {
 Prepares event with kind, instant and board_name then enqueues it
 into every subscriber's queue and calls event_watch callbacks
 */
-enqueue_event :: proc(memory: ^Memory, event: ^plugin.Recv_Event, event_kind: plugin.Recv_Event_Kind, variant: plugin.Recv_Event_Variant)
+enqueue_event :: proc(memory: ^Memory, event: ^plugin.Recv_Event, event_kind: plugin.Recv_Event_Kind)
 {
+  variant := event.variant
+
   key := Plugin_Event_Key {
-    kind = event_kind,
-    variant = variant,
+    kind = u32(event_kind),
+    variant = u32(variant),
   }
 
   event.instant = memory.simulation_time // i64(time.tick_since(memory.start_tick))

@@ -98,7 +98,7 @@ SysTick_handler :: proc(rawctx, this_rawctx: rawptr)
   ctx := cast(^Systick_Context)this_rawctx
 
   if systick.CALIB != CALIB_VALUE {
-    fmt.eprintfln("[ERROR] Written to SysTick CALIB, a ReadOnly register")
+    fmt.eprintln("[ERROR] Written to SysTick CALIB, a ReadOnly register")
     os.exit(1)
   }
 
@@ -167,7 +167,8 @@ SysTick_step :: proc(rawctx, this_rawctx: rawptr, step_time: time.Duration)
 
         event: plugin.Recv_Event
         event.as.systick.interrupt_called = true
-        enqueue_event(mem, &event, .SysTick, .SysTick_Interrupt)
+        event.variant = u32(plugin.SysTick_Recv_Event_Variant.SysTick_Interrupt)
+        enqueue_event(mem, &event, .SysTick)
       }
     }
   }

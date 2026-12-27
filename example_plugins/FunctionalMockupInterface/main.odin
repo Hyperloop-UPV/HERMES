@@ -15,6 +15,8 @@ import "fmi3"
 Plugin_Memory :: struct {
   odin_ctx: runtime.Context,
   api: ^plugin.API,
+  board_mem: rawptr,
+  send_channel: plugin.Send_Channel,
 
   fmu: FunctionalMockupUnit,
 }
@@ -48,6 +50,8 @@ Plugin_init :: proc "c"(memory: rawptr, api: ^plugin.API, board_name: cstring, s
     plugin_mem = new(Plugin_Memory)
     plugin_mem.odin_ctx = context
     plugin_mem.api = api
+    plugin_mem.board_mem = memory
+    plugin_mem.send_channel = send_channel
 
     First_init(plugin_mem)
   } else {
@@ -55,7 +59,9 @@ Plugin_init :: proc "c"(memory: rawptr, api: ^plugin.API, board_name: cstring, s
   }
   context = plugin_mem.odin_ctx
 
-  ok := api.subscribe_event(memory, plugin_id, .GPIO, .GPIO_PB0)
+  kind := u32(plugin.Recv_Event_Kind.GPIO)
+  variant := u32(plugin.GPIO_Recv_Event_Variant.GPIO_PB0)
+  ok := api.subscribe_event(memory, plugin_id, kind, variant)
   if !ok {
     fmt.eprintfln("Could not subscribe to core simulator events in board %s", board_name)
     return false
@@ -71,11 +77,11 @@ Plugin_step :: proc "c"(plugin_rawmem: rawptr, step_time: i64) -> (end_early: bo
   plugin_mem := cast(^Plugin_Memory)plugin_rawmem
   context = plugin_mem.odin_ctx
 
-  event: plugin.Recv_Event
-  for plugin_mem.api.poll_event(plugin_mem.api.channel, &event) {
-    #partial switch plugin.Recv_Event_Kind(event.kind) {
+  recv_event: plugin.Recv_Event
+  for plugin_mem.api.poll_event(plugin_mem.api.channel, &recv_event) {
+    #partial switch plugin.Recv_Event_Kind(recv_event.kind) {
       case .GPIO: {
-        // plugin_mem.fmu.set_bool(..., event.as.gpio.value)
+        // plugin_mem.fmu.set_bool(..., recv_event.as.gpio.value)
       }
     }
   }
@@ -99,7 +105,25 @@ Plugin_step :: proc "c"(plugin_rawmem: rawptr, step_time: i64) -> (end_early: bo
   }
   plugin_mem.fmu.time += dt_s
 
-  // NOTE: Read FMU outputs here with plugin_mem.fmu.get_x()
+  @(static)
+  prevGpioVal := true
+
+  // NOTE: Read FMU outputs here with plugin_mem.fmu.get_x() and send them to hermes
+  newGpioVal := !prevGpioVal // plugin_mem.fmu.get_x()
+  if newGpioVal != prevGpioVal {
+    // if it doesn't change you don't need to send it. You could but it's a no-op
+    send_event := plugin.Send_Event {
+      kind = u32(plugin.Send_Event_Kind.GPIO),
+      variant = u32(plugin.GPIO_Recv_Event_Variant.GPIO_PB6),
+    }
+    send_event.as.gpio.value = u32(newGpioVal)
+
+    ok := plugin_mem.api.send_event(plugin_mem.board_mem, plugin_mem.send_channel, &send_event)
+    if !ok {
+      // no real reason it could fail right now unless somehow overloading the event queue a lot
+      fmt.eprintfln("[ERROR] send_event() failed")
+    }
+  }
 
   return false
 }

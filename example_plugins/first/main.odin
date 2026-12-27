@@ -37,9 +37,12 @@ Plugin_init :: proc "c"(memory: rawptr, api: ^plugin.API, board_name: cstring, s
   }
   context = plugin_mem.odin_ctx
 
-  ok :=      api.subscribe_event(memory, plugin_id, .GPIO, .GPIO_PB0)
-  ok = ok && api.subscribe_event(memory, plugin_id, .SysTick, .SysTick_Interrupt)
-  ok = ok && api.subscribe_event(memory, plugin_id, .NVIC, .NVIC_Interrupt)
+  variant := u32(plugin.GPIO_Recv_Event_Variant.GPIO_PB0)
+  ok :=      api.subscribe_event(memory, plugin_id, u32(plugin.Recv_Event_Kind.GPIO), variant)
+  variant = u32(plugin.SysTick_Recv_Event_Variant.SysTick_Interrupt)
+  ok = ok && api.subscribe_event(memory, plugin_id, u32(plugin.Recv_Event_Kind.SysTick), variant)
+  variant = u32(plugin.NVIC_Recv_Event_Variant.NVIC_Interrupt)
+  ok = ok && api.subscribe_event(memory, plugin_id, u32(plugin.Recv_Event_Kind.NVIC), variant)
   if !ok {
     fmt.eprintfln("Could not subscribe to core simulator events")
     return false
@@ -81,7 +84,14 @@ Plugin_update :: proc "c"(plugin_rawmem: rawptr) -> (end_early: bool)
       }
 
       case .TIM: {
-        fmt.printfln("TIM%d interrupt got called", event.variant)
+        if event.variant > plugin.TIM_CEN_Variant_Start {
+          fmt.printfln("TIM%d counter %s",
+            event.variant - plugin.TIM_CEN_Variant_Start,
+            "enabled" if event.as.tim.counter_enabled == 1 else "disabled",
+          )
+        } else {
+          fmt.printfln("TIM%d interrupt got called", event.variant)
+        }
       }
     }
   }

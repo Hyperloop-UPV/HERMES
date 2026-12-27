@@ -272,7 +272,7 @@ C_print_any_elem_from_odin :: proc(f: ^os.File, type: ^reflect.Type_Info, name: 
     case ^runtime.Type_Info_Any: { assert(false, "unsupported") }
     case ^runtime.Type_Info_Type_Id: { assert(false, "unsupported") }
     case ^runtime.Type_Info_Enumerated_Array: { assert(false, "unsupported") }
-    case ^runtime.Type_Info_Union: { assert(false, "unsupported") }
+    case ^runtime.Type_Info_Union: { assert(false, "Odin union to C union Unsupported") }
     case ^runtime.Type_Info_Map: {
       write_string(f, fmt.tprintf("uint8_t %s[%d]", name, size_of(runtime.Raw_Map)))
       return
@@ -515,11 +515,7 @@ do_plugin_codegen :: proc() -> bool
     write_struct_or_union(f, known_structs, T, name, false)
   }
 
-  os.make_directory("plugin")
-  output_lib := "plugin/hermes_plugin.h"
-  f, err := os.open(output_lib, {.Write, .Trunc, .Create})
-  fmt.assertf(err == nil, "could not open '%s' file for writing: %v", output_lib, err)
-  defer os.close(f)
+  ////////////////////////////////////////////////
 
   known_structs := []string{
     "Recv_Channel",
@@ -542,6 +538,30 @@ do_plugin_codegen :: proc() -> bool
 
     "API",
   }
+
+  event_kinds := []string {
+    "GPIO",
+    "SysTick",
+    "NVIC",
+    "TIM",
+  }
+
+  recv_variant_enums := []typeid {
+    plugin.GPIO_Recv_Event_Variant,
+    plugin.SysTick_Recv_Event_Variant,
+    plugin.NVIC_Recv_Event_Variant,
+    plugin.TIM_Recv_Event_Variant,
+  }
+
+  //send_variant_enums := []typeid {
+  //  plugin.GPIO_Send_Event_Variant,
+  //}
+
+  os.make_directory("plugin")
+  output_lib := "plugin/hermes_plugin.h"
+  f, err := os.open(output_lib, {.Write, .Trunc, .Create})
+  fmt.assertf(err == nil, "could not open '%s' file for writing: %v", output_lib, err)
+  defer os.close(f)
 
   write_string(f,
     "#ifndef HERMES_PLUGIN_H\n" +
@@ -594,12 +614,19 @@ do_plugin_codegen :: proc() -> bool
   }
   write_string(f, "} Plugin_Recv_Event_Kind;\n\n")
 
-  write_string(f, "typedef enum Plugin_Recv_Event_Variant {\n")
-  for kind in reflect.enum_fields_zipped(plugin.Recv_Event_Variant) {
-    line := fmt.tprintfln("  %s%s = %v,", "Recv_Event_Variant_", kind.name, i64(kind.value))
-    write_string(f, line)
+  for kind, idx in event_kinds {
+    typename := fmt.tprintf("Plugin_%s_Recv_Event_Variant", kind)
+    write_string(f, "typedef enum ")
+    write_string(f, typename)
+    write_string(f, "{\n")
+    for variant in reflect.enum_fields_zipped(recv_variant_enums[idx]) {
+      line := fmt.tprintfln("  %s%s = %v,", "Recv_Event_Variant_", variant.name, i64(variant.value))
+      write_string(f, line)
+    }
+    write_string(f, "} ")
+    write_string(f, typename)
+    write_string(f, ";\n\n")
   }
-  write_string(f, "} Plugin_Recv_Event_Variant;\n\n")
 
   write_struct(f, known_structs, plugin.GPIO_Recv_Event, "GPIO_Recv_Event")
   write_struct(f, known_structs, plugin.SysTick_Recv_Event, "SysTick_Recv_Event")
@@ -607,6 +634,16 @@ do_plugin_codegen :: proc() -> bool
   write_struct(f, known_structs, plugin.TIM_Recv_Event, "TIM_Recv_Event")
   write_union(f, known_structs, plugin.Recv_Event_Info, "Recv_Event_Info")
   write_struct(f, known_structs, plugin.Recv_Event, "Recv_Event")
+
+  write_string(f, "typedef enum Plugin_Send_Event_Kind {\n")
+  for kind in reflect.enum_fields_zipped(plugin.Send_Event_Kind) {
+    line := fmt.tprintfln("  %s%s = %v,", "Send_Event_Kind_", kind.name, i64(kind.value))
+    write_string(f, line)
+  }
+  write_string(f, "} Plugin_Send_Event_Kind;\n\n")
+
+  // for now these are the same
+  write_string(f, "#define Plugin_Send_Event_Variant Plugin_GPIO_Recv_Event_Variant\n\n")
 
   write_struct(f, known_structs, plugin.GPIO_Send_Event, "GPIO_Send_Event")
   write_union(f, known_structs, plugin.Send_Event_Info, "Send_Event_Info")

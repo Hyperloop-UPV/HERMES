@@ -12,6 +12,8 @@ package peripherals
  *   Author: victor
  */
 
+import "core:os"
+import "core:fmt"
 import "core:time"
 
 import mcu "mcu:stm32h723xx"
@@ -343,6 +345,23 @@ import "../../plugin"
 @(private="file") TISEL_TI1SEL_Mask :: 0b1111 << TISEL_TI1SEL_Offset
 
 @(private="file")
+Counting_Mode :: enum u8 {
+  Up,
+  Down,
+  UpDown,
+}
+
+@(private="file")
+Interrupt_Mode :: enum u8 {
+  // interrupt when CNT reaches ARR value
+  Up,
+  // interrupt when CNT reaches 0
+  Down,
+  // interrupt when CNT reaches 0 or ARR value
+  UpDown,
+}
+
+@(private="file")
 TIM_Context :: struct {
   tim: ^mcu.TIM,
   // Irq address for the counter
@@ -385,8 +404,10 @@ TIM_Context :: struct {
    */
   only_supports_upcounting: b8,
 
-  //last_val: u32,
-  //change_was_internal: bool,
+  counting_mode: Counting_Mode,
+  interrupt_mode: Interrupt_Mode,
+
+  prev_cr1: u32,
 }
 
 @(private="file")
@@ -396,11 +417,80 @@ call_update_interrupt :: proc(memory: ^Memory, ctx: ^TIM_Context)
   ctx.irq_addr^()
 
   event: plugin.Recv_Event
-  enqueue_event(memory, &event, .TIM, plugin.Recv_Event_Variant(ctx.tim_num))
+  event.variant = u32(ctx.tim_num)
+  enqueue_event(memory, &event, .TIM)
 }
 
 TIM_handler :: proc(rawctx, this_rawctx: rawptr)
 {
+  memory := cast(^Memory)rawctx
+  ctx := cast(^TIM_Context)this_rawctx
+
+  if ctx.tim.CR1 != ctx.prev_cr1 {
+    diff_bits := ~(ctx.tim.CR1 & ctx.prev_cr1)
+
+    if (diff_bits & (1 << CR1_CEN_Offset)) != 0 {
+      event: plugin.Recv_Event
+      event.as.tim.counter_enabled = u8(ctx.tim.CR1 & (1 << CR1_CEN_Offset))
+      event.variant = u32(ctx.tim_num) + plugin.TIM_CEN_Variant_Start
+      enqueue_event(memory, &event, .TIM)
+    }
+
+    if (ctx.tim.CR1 & (1 << CR1_DIR_Offset)) != 0 {
+      if ctx.only_supports_upcounting {
+        fmt.eprintfln("[ERROR] trying to set TIM%d to count down with DIR bit, when it only supports upcounting",
+          ctx.tim_num,
+        )
+        os.exit(1)
+      } else {
+        upcounting := ((ctx.tim.CR1 >> CR1_DIR_Offset) & 1) == 0
+        ctx.counting_mode = .Up if upcounting else .Down
+        ctx.interrupt_mode = .Up if upcounting else .Down
+      }
+    }
+
+    if (ctx.tim.CR1 & (1 << CR1_CMS_Offset)) != 0 {
+      if ctx.only_supports_upcounting {
+        fmt.eprintfln("[ERROR] trying to set TIM%d to center aligned mode with CMS bits, when it only supports upcounting",
+          ctx.tim_num,
+        )
+        os.exit(1)
+      } else {
+        bits := ctx.tim.CR1 & CR1_CMS_Mask
+        if bits == CR1_CMS_EdgeAligned {
+          upcounting := ((ctx.tim.CR1 >> CR1_DIR_Offset) & 1) == 0
+          ctx.counting_mode = .Up if upcounting else .Down
+          ctx.interrupt_mode = .Up if upcounting else .Down
+        } else if bits == CR1_CMS_CenterAligned_Down {
+          ctx.counting_mode = .UpDown
+          ctx.interrupt_mode = .Down
+        } else if bits == CR1_CMS_CenterAligned_Up {
+          ctx.counting_mode = .UpDown
+          ctx.interrupt_mode = .Up
+        } else if bits == CR1_CMS_CenterAligned_UpDown {
+          ctx.counting_mode = .UpDown
+          ctx.interrupt_mode = .UpDown
+        } else {
+          unreachable()
+        }
+      }
+    }
+  }
+
+  if (ctx.tim.CNT > 0x0000_FFFF) && !ctx.is_32bit {
+    fmt.printfln("[WARN] Wrote a 32 bit value in CNT register for TIM%d, which is 16 bit",
+      ctx.tim_num,
+    )
+    ctx.tim.CNT &= 0x0000_FFFF
+  }
+
+  if (ctx.tim.ARR > 0x0000_FFFF) && !ctx.is_32bit {
+    fmt.printfln("[WARN] Wrote a 32 bit value in ARR register for TIM%d, which is 16 bit",
+      ctx.tim_num,
+    )
+    ctx.tim.ARR &= 0x0000_FFFF
+  }
+
   // TODO: Check for invalid writes
   //  e.g. changing from upcounter to downcounter in a timer that does not support it.
 }
@@ -417,8 +507,6 @@ TIM_step :: proc(rawctx, this_rawctx: rawptr, step_time: time.Duration)
 
     // TODO: Make sure to use the whole clock tree here.
     time_change := i64(step_time) / (i64(ctx.tim.PSC) + 1)
-    // center-aligned mode selection
-    cms := ctx.tim.CR1 & CR1_CMS_Mask
 
     shouldChangeDirection := false
     shouldCallInterrupt := false
@@ -431,9 +519,8 @@ TIM_step :: proc(rawctx, this_rawctx: rawptr, step_time: time.Duration)
         new_cnt = -new_cnt
 
         // Edge aligned or interrupt when down
-        shouldCallInterrupt = (cms == CR1_CMS_EdgeAligned) ||
-          ((cms & (0b01 << CR1_CMS_Offset)) == 1)
-        shouldChangeDirection = cms != CR1_CMS_EdgeAligned
+        shouldCallInterrupt = ctx.interrupt_mode == .Down || ctx.interrupt_mode == .UpDown
+        shouldChangeDirection = ctx.counting_mode == .UpDown
       }
     } else {
       // upcounter
@@ -441,10 +528,9 @@ TIM_step :: proc(rawctx, this_rawctx: rawptr, step_time: time.Duration)
       if new_cnt >= i64(ctx.tim.ARR & ctx.cnt_arr_mask) {
         new_cnt = new_cnt - i64(ctx.tim.ARR & ctx.cnt_arr_mask)
 
-        // Edge aligned or interrupt when down
-        shouldCallInterrupt = (cms == CR1_CMS_EdgeAligned) ||
-          ((cms & (0b10 << CR1_CMS_Offset)) == 1)
-        shouldChangeDirection = cms != CR1_CMS_EdgeAligned
+        // Edge aligned or interrupt when up
+        shouldCallInterrupt = ctx.interrupt_mode == .Up || ctx.interrupt_mode == .UpDown
+        shouldChangeDirection = ctx.counting_mode == .UpDown
       }
     }
 

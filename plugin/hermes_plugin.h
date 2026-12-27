@@ -15,7 +15,7 @@
 
 #define PLUGIN_API_VERSION_MAJOR 0
 #define PLUGIN_API_VERSION_MINOR 3
-#define PLUGIN_API_VERSION_PATCH 0
+#define PLUGIN_API_VERSION_PATCH 1
 #define PLUGIN_API_VERSION \
   PLUGIN_API_VERSION_MAJOR "." \
   PLUGIN_API_VERSION_MINOR "." \
@@ -33,7 +33,7 @@ typedef enum Plugin_Recv_Event_Kind {
   Recv_Event_Kind_Count = 5,
 } Plugin_Recv_Event_Kind;
 
-typedef enum Plugin_Recv_Event_Variant {
+typedef enum Plugin_GPIO_Recv_Event_Variant{
   Recv_Event_Variant_GPIO_PA0 = 0,
   Recv_Event_Variant_GPIO_PA1 = 1,
   Recv_Event_Variant_GPIO_PA2 = 2,
@@ -194,8 +194,17 @@ typedef enum Plugin_Recv_Event_Variant {
   Recv_Event_Variant_GPIO_PK13 = 173,
   Recv_Event_Variant_GPIO_PK14 = 174,
   Recv_Event_Variant_GPIO_PK15 = 175,
+} Plugin_GPIO_Recv_Event_Variant;
+
+typedef enum Plugin_SysTick_Recv_Event_Variant{
   Recv_Event_Variant_SysTick_Interrupt = 0,
+} Plugin_SysTick_Recv_Event_Variant;
+
+typedef enum Plugin_NVIC_Recv_Event_Variant{
   Recv_Event_Variant_NVIC_Interrupt = 0,
+} Plugin_NVIC_Recv_Event_Variant;
+
+typedef enum Plugin_TIM_Recv_Event_Variant{
   Recv_Event_Variant_TIM1_UP_Interrupt = 1,
   Recv_Event_Variant_TIM2_UP_Interrupt = 2,
   Recv_Event_Variant_TIM3_UP_Interrupt = 3,
@@ -212,7 +221,23 @@ typedef enum Plugin_Recv_Event_Variant {
   Recv_Event_Variant_TIM17_UP_Interrupt = 17,
   Recv_Event_Variant_TIM23_UP_Interrupt = 23,
   Recv_Event_Variant_TIM24_UP_Interrupt = 24,
-} Plugin_Recv_Event_Variant;
+  Recv_Event_Variant_TIM1_CEN = 31,
+  Recv_Event_Variant_TIM2_CEN = 32,
+  Recv_Event_Variant_TIM3_CEN = 33,
+  Recv_Event_Variant_TIM4_CEN = 34,
+  Recv_Event_Variant_TIM5_CEN = 35,
+  Recv_Event_Variant_TIM6_CEN = 36,
+  Recv_Event_Variant_TIM7_CEN = 37,
+  Recv_Event_Variant_TIM8_CEN = 38,
+  Recv_Event_Variant_TIM12_CEN = 42,
+  Recv_Event_Variant_TIM13_CEN = 43,
+  Recv_Event_Variant_TIM14_CEN = 44,
+  Recv_Event_Variant_TIM15_CEN = 45,
+  Recv_Event_Variant_TIM16_CEN = 46,
+  Recv_Event_Variant_TIM17_CEN = 47,
+  Recv_Event_Variant_TIM23_CEN = 53,
+  Recv_Event_Variant_TIM24_CEN = 54,
+} Plugin_TIM_Recv_Event_Variant;
 
 typedef struct Plugin_GPIO_Recv_Event Plugin_GPIO_Recv_Event;
 struct Plugin_GPIO_Recv_Event {
@@ -231,7 +256,7 @@ struct Plugin_NVIC_Recv_Event {
 
 typedef struct Plugin_TIM_Recv_Event Plugin_TIM_Recv_Event;
 struct Plugin_TIM_Recv_Event {
-  uint8_t dummy;
+  uint8_t counter_enabled;
 };
 
 typedef union Plugin_Recv_Event_Info Plugin_Recv_Event_Info;
@@ -250,6 +275,14 @@ struct Plugin_Recv_Event {
   const char* board_name;
   Plugin_Recv_Event_Info as;
 };
+
+typedef enum Plugin_Send_Event_Kind {
+  Send_Event_Kind_None = 0,
+  Send_Event_Kind_GPIO = 1,
+  Send_Event_Kind_Count = 2,
+} Plugin_Send_Event_Kind;
+
+#define Plugin_Send_Event_Variant Plugin_GPIO_Recv_Event_Variant
 
 typedef struct Plugin_GPIO_Send_Event Plugin_GPIO_Send_Event;
 struct Plugin_GPIO_Send_Event {
@@ -271,10 +304,10 @@ struct Plugin_Send_Event {
 typedef struct Plugin_API Plugin_API;
 struct Plugin_API {
   bool (*check_version)(const char* version);
-  bool (*subscribe_event)(void *memory, uint64_t id, Plugin_Recv_Event_Kind kind, Plugin_Recv_Event_Variant variant);
+  bool (*subscribe_event)(void *memory, uint64_t id, uint32_t kind, uint32_t variant);
   bool (*poll_event)(void *channel, Plugin_Recv_Event *event);
   bool (*wait_event)(void *channel, Plugin_Recv_Event *event);
-  bool (*add_watch_event)(void *memory, uint64_t id, Plugin_Recv_Event_Kind kind, Plugin_Recv_Event_Variant variant, void (*callback)(Plugin_Recv_Event *event, void *ctx), void *ctx);
+  bool (*add_watch_event)(void *memory, uint64_t id, uint32_t kind, uint32_t variant, void (*callback)(Plugin_Recv_Event *event, void *ctx), void *ctx);
   bool (*send_event)(void *memory, void *send_channel, Plugin_Send_Event *event);
   void *channel;
   bool (*_init)(void *memory, Plugin_API *api, const char* board_name, void *send_channel, uint64_t plugin_id, void **plugin_mem);
