@@ -259,8 +259,139 @@ import "../../plugin"
 // Update generation
 @(private="file") EGR_UG_Offset   :: 0
 
-// TODO: CCMRx
-// TODO: CCER
+// CCMR1 output compare register bit values
+
+// Output compare 2 clear enable
+@(private="file") CCMR1_OC2CE_Offset :: 15
+
+// Output compare 1 mode, bits 24, 14:12
+@(private="file") CCMR1_OC2M_Offset3 :: 24
+@(private="file") CCMR1_OC2M_Offset2 :: 14
+@(private="file") CCMR1_OC2M_Offset1 :: 13
+@(private="file") CCMR1_OC2M_Offset0 :: 12
+@(private="file") CCMR1_OC2M_Mask :: (1 << CCMR1_OC2M_Offset3) | (1 << CCMR1_OC2M_Offset2) | (1 << CCMR1_OC2M_Offset1) | (1 << CCMR1_OC2M_Offset0)
+@(private="file") CCMR1_OC2M_Value_Frozen :: 0
+@(private="file") CCMR1_OC2M_Value_ActiveOnMatch :: 1 << CCMR1_OC2M_Offset0
+@(private="file") CCMR1_OC2M_Value_InactiveOnMatch :: 1 << CCMR1_OC2M_Offset1
+@(private="file") CCMR1_OC2M_Value_Toggle :: (1 << CCMR1_OC2M_Offset1) | (1 << CCMR1_OC2M_Offset0)
+@(private="file") CCMR1_OC2M_Value_ForceInactive :: (1 << CCMR1_OC2M_Offset2)
+@(private="file") CCMR1_OC2M_Value_ForceActive :: (1 << CCMR1_OC2M_Offset2) | (1 << CCMR1_OC2M_Offset0)
+@(private="file") CCMR1_OC2M_Value_PWM1 :: (1 << CCMR1_OC2M_Offset2) | (1 << CCMR1_OC2M_Offset1)
+@(private="file") CCMR1_OC2M_Value_PWM2 :: (1 << CCMR1_OC2M_Offset2) | (1 << CCMR1_OC2M_Offset1) | (1 << CCMR1_OC2M_Offset0)
+@(private="file") CCMR1_OC2M_Value_RetriggerableOPM1 :: (1 << CCMR1_OC2M_Offset3)
+@(private="file") CCMR1_OC2M_Value_RetriggerableOPM2 :: (1 << CCMR1_OC2M_Offset3) | (1 << CCMR1_OC2M_Offset0)
+@(private="file") CCMR1_OC2M_Value_CombinedPWM1 :: (1 << CCMR1_OC2M_Offset3) | (1 << CCMR1_OC2M_Offset2)
+@(private="file") CCMR1_OC2M_Value_CombinedPWM2 :: (1 << CCMR1_OC2M_Offset3) | (1 << CCMR1_OC2M_Offset2) | (1 << CCMR1_OC2M_Offset0)
+@(private="file") CCMR1_OC2M_Value_AsymmetricPWM1 :: (1 << CCMR1_OC2M_Offset3) | (1 << CCMR1_OC2M_Offset2) | (1 << CCMR1_OC2M_Offset1)
+@(private="file") CCMR1_OC2M_Value_AsymmetricPWM2 :: (1 << CCMR1_OC2M_Offset3) | (1 << CCMR1_OC2M_Offset2) | (1 << CCMR1_OC2M_Offset1) | (1 << CCMR1_OC2M_Offset0)
+
+// Output compare 2 preload enable
+@(private="file") CCMR1_OC2PE_Offset :: 11
+// Output compare 2 fast enable
+@(private="file") CCMR1_OC2FE_Offset :: 10
+// Capture/Compare 2 selection
+@(private="file") CCMR1_CC2S_Offset :: 8
+@(private="file") CCMR1_CC2S_Mask :: 0b11 << CCMR1_CC1S_Offset
+
+// Output compare 1 clear enable
+@(private="file") CCMR1_OC1CE_Offset :: 7
+
+// Output compare 1 mode, bits 16, 6:4
+@(private="file") CCMR1_OC1M_Offset3 :: 16
+@(private="file") CCMR1_OC1M_Offset2 :: 6
+@(private="file") CCMR1_OC1M_Offset1 :: 5
+@(private="file") CCMR1_OC1M_Offset0 :: 4
+@(private="file") CCMR1_OC1M_Mask :: (1 << CCMR1_OC1M_Offset3) | (1 << CCMR1_OC1M_Offset2) | (1 << CCMR1_OC1M_Offset1) | (1 << CCMR1_OC1M_Offset0)
+@(private="file") CCMR1_OC1M_Value_Frozen :: 0
+@(private="file") CCMR1_OC1M_Value_ActiveOnMatch :: 1 << CCMR1_OC1M_Offset0
+@(private="file") CCMR1_OC1M_Value_InactiveOnMatch :: 1 << CCMR1_OC1M_Offset1
+@(private="file") CCMR1_OC1M_Value_Toggle :: (1 << CCMR1_OC1M_Offset1) | (1 << CCMR1_OC1M_Offset0)
+@(private="file") CCMR1_OC1M_Value_ForceInactive :: (1 << CCMR1_OC1M_Offset2)
+@(private="file") CCMR1_OC1M_Value_ForceActive :: (1 << CCMR1_OC1M_Offset2) | (1 << CCMR1_OC1M_Offset0)
+@(private="file") CCMR1_OC1M_Value_PWM1 :: (1 << CCMR1_OC1M_Offset2) | (1 << CCMR1_OC1M_Offset1)
+@(private="file") CCMR1_OC1M_Value_PWM2 :: (1 << CCMR1_OC1M_Offset2) | (1 << CCMR1_OC1M_Offset1) | (1 << CCMR1_OC1M_Offset0)
+@(private="file") CCMR1_OC1M_Value_RetriggerableOPM1 :: (1 << CCMR1_OC1M_Offset3)
+@(private="file") CCMR1_OC1M_Value_RetriggerableOPM2 :: (1 << CCMR1_OC1M_Offset3) | (1 << CCMR1_OC1M_Offset0)
+@(private="file") CCMR1_OC1M_Value_CombinedPWM1 :: (1 << CCMR1_OC1M_Offset3) | (1 << CCMR1_OC1M_Offset2)
+@(private="file") CCMR1_OC1M_Value_CombinedPWM2 :: (1 << CCMR1_OC1M_Offset3) | (1 << CCMR1_OC1M_Offset2) | (1 << CCMR1_OC1M_Offset0)
+@(private="file") CCMR1_OC1M_Value_AsymmetricPWM1 :: (1 << CCMR1_OC1M_Offset3) | (1 << CCMR1_OC1M_Offset2) | (1 << CCMR1_OC1M_Offset1)
+@(private="file") CCMR1_OC1M_Value_AsymmetricPWM2 :: (1 << CCMR1_OC1M_Offset3) | (1 << CCMR1_OC1M_Offset2) | (1 << CCMR1_OC1M_Offset1) | (1 << CCMR1_OC1M_Offset0)
+
+// Output compare 1 preload enable
+@(private="file") CCMR1_OC1PE_Offset :: 3
+// Output compare 1 fast enable
+@(private="file") CCMR1_OC1FE_Offset :: 2
+// Capture/Compare 1 selection
+@(private="file") CCMR1_CC1S_Offset :: 0
+@(private="file") CCMR1_CC1S_Mask :: 0b11 << CCMR1_CC1S_Offset
+
+// CCMR2 output compare register bit values
+
+// Output compare 2 clear enable
+@(private="file") CCMR2_OC4CE_Offset :: CCMR1_OC2CE_Offset
+
+// Output compare 1 mode, bits 24, 14:12
+@(private="file") CCMR2_OC4M_Offset3 :: CCMR1_OC2M_Offset3
+@(private="file") CCMR2_OC4M_Offset2 :: CCMR1_OC2M_Offset2
+@(private="file") CCMR2_OC4M_Offset1 :: CCMR1_OC2M_Offset1
+@(private="file") CCMR2_OC4M_Offset0 :: CCMR1_OC2M_Offset0
+@(private="file") CCMR2_OC4M_Mask :: CCMR1_OC2M_Mask
+@(private="file") CCMR2_OC4M_Value_Frozen :: CCMR1_OC2M_Value_Frozen
+@(private="file") CCMR2_OC4M_Value_ActiveOnMatch :: CCMR1_OC2M_Value_ActiveOnMatch
+@(private="file") CCMR2_OC4M_Value_InactiveOnMatch :: CCMR1_OC2M_Value_InactiveOnMatch
+@(private="file") CCMR2_OC4M_Value_Toggle :: CCMR1_OC2M_Value_Toggle
+@(private="file") CCMR2_OC4M_Value_ForceInactive :: CCMR1_OC2M_Value_ForceInactive
+@(private="file") CCMR2_OC4M_Value_ForceActive :: CCMR1_OC2M_Value_ForceActive
+@(private="file") CCMR2_OC4M_Value_PWM1 :: CCMR1_OC2M_Value_PWM1
+@(private="file") CCMR2_OC4M_Value_PWM2 :: CCMR1_OC2M_Value_PWM2
+@(private="file") CCMR2_OC4M_Value_RetriggerableOPM1 :: CCMR1_OC2M_Value_RetriggerableOPM1
+@(private="file") CCMR2_OC4M_Value_RetriggerableOPM2 :: CCMR1_OC2M_Value_RetriggerableOPM2
+@(private="file") CCMR2_OC4M_Value_CombinedPWM1 :: CCMR1_OC2M_Value_CombinedPWM1
+@(private="file") CCMR2_OC4M_Value_CombinedPWM2 :: CCMR1_OC2M_Value_CombinedPWM2
+@(private="file") CCMR2_OC4M_Value_AsymmetricPWM1 :: CCMR1_OC2M_Value_AsymmetricPWM1
+@(private="file") CCMR2_OC4M_Value_AsymmetricPWM2 :: CCMR1_OC2M_Value_AsymmetricPWM2
+
+// Output compare 2 preload enable
+@(private="file") CCMR2_OC4PE_Offset :: CCMR1_OC2PE_Offset
+// Output compare 2 fast enable
+@(private="file") CCMR2_OC4FE_Offset :: CCMR1_OC2FE_Offset
+// Capture/Compare 2 selection
+@(private="file") CCMR2_CC4S_Offset :: CCMR1_CC2S_Offset
+@(private="file") CCMR2_CC4S_Mask :: CCMR1_CC2S_Mask
+
+// Output compare 1 clear enable
+@(private="file") CCMR2_OC3CE_Offset :: CCMR1_OC1CE_Offset
+
+// Output compare 1 mode, bits 16, 6:4
+@(private="file") CCMR2_OC3M_Offset3 :: CCMR1_OC1M_Offset3
+@(private="file") CCMR2_OC3M_Offset2 :: CCMR1_OC1M_Offset2
+@(private="file") CCMR2_OC3M_Offset1 :: CCMR1_OC1M_Offset1
+@(private="file") CCMR2_OC3M_Offset0 :: CCMR1_OC1M_Offset0
+@(private="file") CCMR2_OC3M_Mask :: CCMR1_OC1M_Mask
+@(private="file") CCMR2_OC3M_Value_Frozen :: CCMR1_OC1M_Value_Frozen
+@(private="file") CCMR2_OC3M_Value_ActiveOnMatch :: CCMR1_OC1M_Value_ActiveOnMatch
+@(private="file") CCMR2_OC3M_Value_InactiveOnMatch :: CCMR1_OC1M_Value_InactiveOnMatch
+@(private="file") CCMR2_OC3M_Value_Toggle :: CCMR1_OC1M_Value_Toggle
+@(private="file") CCMR2_OC3M_Value_ForceInactive :: CCMR1_OC1M_Value_ForceInactive
+@(private="file") CCMR2_OC3M_Value_ForceActive :: CCMR1_OC1M_Value_ForceActive
+@(private="file") CCMR2_OC3M_Value_PWM1 :: CCMR1_OC1M_Value_PWM1
+@(private="file") CCMR2_OC3M_Value_PWM2 :: CCMR1_OC1M_Value_PWM2
+@(private="file") CCMR2_OC3M_Value_RetriggerableOPM1 :: CCMR1_OC1M_Value_RetriggerableOPM1
+@(private="file") CCMR2_OC3M_Value_RetriggerableOPM2 :: CCMR1_OC1M_Value_RetriggerableOPM2
+@(private="file") CCMR2_OC3M_Value_CombinedPWM1 :: CCMR1_OC1M_Value_CombinedPWM1
+@(private="file") CCMR2_OC3M_Value_CombinedPWM2 :: CCMR1_OC1M_Value_CombinedPWM2
+@(private="file") CCMR2_OC3M_Value_AsymmetricPWM1 :: CCMR1_OC1M_Value_AsymmetricPWM1
+@(private="file") CCMR2_OC3M_Value_AsymmetricPWM2 :: CCMR1_OC1M_Value_AsymmetricPWM2
+
+// Output compare 1 preload enable
+@(private="file") CCMR2_OC3PE_Offset :: CCMR1_OC1PE_Offset
+// Output compare 1 fast enable
+@(private="file") CCMR2_OC3FE_Offset :: CCMR1_OC1FE_Offset
+// Capture/Compare 1 selection
+@(private="file") CCMR2_CC3S_Offset :: CCMR1_CC1S_Offset
+@(private="file") CCMR2_CC3S_Mask :: CCMR1_CC1S_Mask
+
+// TODO: CCER register bit values
 
 // CNT register bit values
 
@@ -362,6 +493,26 @@ Interrupt_Mode :: enum u8 {
 }
 
 @(private="file")
+Channel_Mode :: enum u8 {
+  Output,
+  Input,
+}
+
+@(private="file")
+Channel_Polarity :: enum u8 {
+  ActiveHigh,
+  ActiveLow,
+}
+
+@(private="file")
+TIM_Channel :: struct {
+  mode: Channel_Mode,
+  output_enabled: b8,
+  // used when channel is configured as .Output
+  polarity: Channel_Polarity,
+}
+
+@(private="file")
 TIM_Context :: struct {
   tim: ^mcu.TIM,
   // Irq address for the counter
@@ -410,8 +561,10 @@ TIM_Context :: struct {
   counting: b8,
   counting_mode: Counting_Mode,
   interrupt_mode: Interrupt_Mode,
+  channels: [4]TIM_Channel,
 
   prev_cr1: u32,
+  prev_ccer: u32,
 }
 
 @(private="file")
@@ -425,63 +578,123 @@ call_update_interrupt :: proc(memory: ^Memory, ctx: ^TIM_Context)
   enqueue_event(memory, &event, .TIM)
 }
 
+@(private="file")
+handle_cr1 :: proc(ctx: ^TIM_Context, memory: ^Memory)
+{
+  if ctx.tim.CR1 == ctx.prev_cr1 {
+    return
+  }
+
+  diff_bits := ~(ctx.tim.CR1 & ctx.prev_cr1)
+
+  ctx.counting = b8((ctx.tim.CR1 >> CR1_CEN_Offset) & 1) && ctx.tim.ARR != 0
+
+  if (diff_bits & (1 << CR1_CEN_Offset)) != 0 {
+    event: plugin.Recv_Event
+    event.as.tim.counter_enabled = u8(ctx.tim.CR1 & (1 << CR1_CEN_Offset))
+    event.variant = u32(ctx.tim_num) + plugin.TIM_CEN_Variant_Start
+    enqueue_event(memory, &event, .TIM)
+  }
+
+  if (ctx.tim.CR1 & (1 << CR1_DIR_Offset)) != 0 {
+    if ctx.only_supports_upcounting {
+      fmt.eprintfln("[ERROR] trying to set TIM%d to count down with DIR bit, when it only supports upcounting",
+        ctx.tim_num,
+      )
+      os.exit(1)
+    } else {
+      upcounting := ((ctx.tim.CR1 >> CR1_DIR_Offset) & 1) == 0
+      ctx.counting_mode = .Up if upcounting else .Down
+      ctx.interrupt_mode = .Up if upcounting else .Down
+    }
+  }
+
+  if (ctx.tim.CR1 & (1 << CR1_CMS_Offset)) != 0 {
+    if ctx.only_supports_upcounting {
+      fmt.eprintfln("[ERROR] trying to set TIM%d to center aligned mode with CMS bits, when it only supports upcounting",
+        ctx.tim_num,
+      )
+      os.exit(1)
+    } else {
+      bits := ctx.tim.CR1 & CR1_CMS_Mask
+      if bits == CR1_CMS_EdgeAligned {
+        upcounting := ((ctx.tim.CR1 >> CR1_DIR_Offset) & 1) == 0
+        ctx.counting_mode = .Up if upcounting else .Down
+        ctx.interrupt_mode = .Up if upcounting else .Down
+      } else if bits == CR1_CMS_CenterAligned_Down {
+        ctx.counting_mode = .UpDown
+        ctx.interrupt_mode = .Down
+      } else if bits == CR1_CMS_CenterAligned_Up {
+        ctx.counting_mode = .UpDown
+        ctx.interrupt_mode = .Up
+      } else if bits == CR1_CMS_CenterAligned_UpDown {
+        ctx.counting_mode = .UpDown
+        ctx.interrupt_mode = .UpDown
+      } else {
+        unreachable()
+      }
+    }
+  }
+}
+
+@(private="file")
+handle_ccer :: proc(ctx: ^TIM_Context, memory: ^Memory) -> (send_config_event: [4]bool)
+{
+  if ctx.tim.CCER == ctx.prev_ccer {
+    return
+  }
+
+  diff_bits := ~(ctx.tim.CCER & ctx.prev_ccer)
+
+  for idx: u32 = 0; idx < 4; idx += 1 {
+    channel := &ctx.channels[idx]
+    send_config_event[idx] = (diff_bits & (0x0F << (idx*4))) != 0
+
+    if (diff_bits & (1 << (idx*4 + 0))) != 0 {
+      // CCxE
+      bit := (ctx.tim.CCER >> (idx*4 + 0)) & 1
+      channel.output_enabled = b8(bit)
+    }
+
+    if (diff_bits & (1 << (idx*4 + 1))) != 0 {
+      // CCxP
+      bit := (ctx.tim.CCER >> (idx*4 + 1)) & 1
+      channel.polarity = Channel_Polarity(bit)
+    }
+
+    // reserved bit idx*4 + 2
+
+    if (diff_bits & (1 << (idx*4 + 3))) != 0 {
+      // CCxNP
+      bit := ctx.tim.CCER & (1 << (idx*4 + 3))
+      if ctx.counting && channel.output_enabled && channel.mode == .Output && bit != 0 {
+        fmt.eprintfln(
+          "[ERROR] Set bit CC%dNP of TIM%d to '1', when it should be cleared while channel %d is in output mode",
+          idx, ctx.tim_num, idx,
+        )
+        os.exit(1)
+      }
+    }
+  }
+
+  return
+}
+
 TIM_handler :: proc(rawctx, this_rawctx: rawptr)
 {
   memory := cast(^Memory)rawctx
   ctx := cast(^TIM_Context)this_rawctx
 
-  if ctx.tim.CR1 != ctx.prev_cr1 {
-    diff_bits := ~(ctx.tim.CR1 & ctx.prev_cr1)
+  handle_cr1(ctx, memory)
+  ch_cfg_events := handle_ccer(ctx, memory)
 
-    ctx.counting = b8((ctx.tim.CR1 >> CR1_CEN_Offset) & 1) && ctx.tim.ARR != 0
-
-    if (diff_bits & (1 << CR1_CEN_Offset)) != 0 {
-      event: plugin.Recv_Event
-      event.as.tim.counter_enabled = u8(ctx.tim.CR1 & (1 << CR1_CEN_Offset))
-      event.variant = u32(ctx.tim_num) + plugin.TIM_CEN_Variant_Start
-      enqueue_event(memory, &event, .TIM)
-    }
-
-    if (ctx.tim.CR1 & (1 << CR1_DIR_Offset)) != 0 {
-      if ctx.only_supports_upcounting {
-        fmt.eprintfln("[ERROR] trying to set TIM%d to count down with DIR bit, when it only supports upcounting",
-          ctx.tim_num,
-        )
-        os.exit(1)
-      } else {
-        upcounting := ((ctx.tim.CR1 >> CR1_DIR_Offset) & 1) == 0
-        ctx.counting_mode = .Up if upcounting else .Down
-        ctx.interrupt_mode = .Up if upcounting else .Down
-      }
-    }
-
-    if (ctx.tim.CR1 & (1 << CR1_CMS_Offset)) != 0 {
-      if ctx.only_supports_upcounting {
-        fmt.eprintfln("[ERROR] trying to set TIM%d to center aligned mode with CMS bits, when it only supports upcounting",
-          ctx.tim_num,
-        )
-        os.exit(1)
-      } else {
-        bits := ctx.tim.CR1 & CR1_CMS_Mask
-        if bits == CR1_CMS_EdgeAligned {
-          upcounting := ((ctx.tim.CR1 >> CR1_DIR_Offset) & 1) == 0
-          ctx.counting_mode = .Up if upcounting else .Down
-          ctx.interrupt_mode = .Up if upcounting else .Down
-        } else if bits == CR1_CMS_CenterAligned_Down {
-          ctx.counting_mode = .UpDown
-          ctx.interrupt_mode = .Down
-        } else if bits == CR1_CMS_CenterAligned_Up {
-          ctx.counting_mode = .UpDown
-          ctx.interrupt_mode = .Up
-        } else if bits == CR1_CMS_CenterAligned_UpDown {
-          ctx.counting_mode = .UpDown
-          ctx.interrupt_mode = .UpDown
-        } else {
-          unreachable()
-        }
-      }
+  for should_send_event, idx in ch_cfg_events {
+    if should_send_event {
+      fmt.printfln("[TODO] Send an event here for channel %d", idx)
     }
   }
+
+  // TODO: CCMRx
 
   if (ctx.tim.CNT > 0x0000_FFFF) && !ctx.is_32bit {
     fmt.printfln("[WARN] Wrote a 32 bit value in CNT register for TIM%d, which is 16 bit",
@@ -495,6 +708,31 @@ TIM_handler :: proc(rawctx, this_rawctx: rawptr)
       ctx.tim_num,
     )
     ctx.tim.ARR &= 0x0000_FFFF
+  }
+
+  if (ctx.tim.CCR1 > 0x0000_FFFF) && !ctx.is_32bit {
+    fmt.printfln("[WARN] Wrote a 32 bit value in CCR1 register for TIM%d, which is 16 bit",
+      ctx.tim_num,
+    )
+    ctx.tim.CCR1 &= 0x0000_FFFF
+  }
+  if (ctx.tim.CCR2 > 0x0000_FFFF) && !ctx.is_32bit {
+    fmt.printfln("[WARN] Wrote a 32 bit value in CCR2 register for TIM%d, which is 16 bit",
+      ctx.tim_num,
+    )
+    ctx.tim.CCR2 &= 0x0000_FFFF
+  }
+  if (ctx.tim.CCR3 > 0x0000_FFFF) && !ctx.is_32bit {
+    fmt.printfln("[WARN] Wrote a 32 bit value in CCR3 register for TIM%d, which is 16 bit",
+      ctx.tim_num,
+    )
+    ctx.tim.CCR3 &= 0x0000_FFFF
+  }
+  if (ctx.tim.CCR4 > 0x0000_FFFF) && !ctx.is_32bit {
+    fmt.printfln("[WARN] Wrote a 32 bit value in CCR4 register for TIM%d, which is 16 bit",
+      ctx.tim_num,
+    )
+    ctx.tim.CCR4 &= 0x0000_FFFF
   }
 }
 
