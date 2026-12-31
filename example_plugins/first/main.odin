@@ -87,7 +87,7 @@ Plugin_update :: proc "c"(plugin_rawmem: rawptr) -> (end_early: bool)
         if event.variant > plugin.TIM_CEN_Variant_Start {
           fmt.printfln("TIM%d counter %s",
             event.variant - plugin.TIM_CEN_Variant_Start,
-            "enabled" if event.as.tim.counter_enabled == 1 else "disabled",
+            "enabled" if event.as.tim.enabled else "disabled",
           )
         } else {
           fmt.printfln("TIM%d interrupt got called", event.variant)

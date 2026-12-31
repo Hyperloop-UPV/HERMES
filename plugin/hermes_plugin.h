@@ -237,6 +237,22 @@ typedef enum Plugin_TIM_Recv_Event_Variant{
   Recv_Event_Variant_TIM17_CEN = 47,
   Recv_Event_Variant_TIM23_CEN = 53,
   Recv_Event_Variant_TIM24_CEN = 54,
+  Recv_Event_Variant_TIM1_ConfigPWM = 61,
+  Recv_Event_Variant_TIM2_ConfigPWM = 62,
+  Recv_Event_Variant_TIM3_ConfigPWM = 63,
+  Recv_Event_Variant_TIM4_ConfigPWM = 64,
+  Recv_Event_Variant_TIM5_ConfigPWM = 65,
+  Recv_Event_Variant_TIM6_ConfigPWM = 66,
+  Recv_Event_Variant_TIM7_ConfigPWM = 67,
+  Recv_Event_Variant_TIM8_ConfigPWM = 68,
+  Recv_Event_Variant_TIM12_ConfigPWM = 72,
+  Recv_Event_Variant_TIM13_ConfigPWM = 73,
+  Recv_Event_Variant_TIM14_ConfigPWM = 74,
+  Recv_Event_Variant_TIM15_ConfigPWM = 75,
+  Recv_Event_Variant_TIM16_ConfigPWM = 76,
+  Recv_Event_Variant_TIM17_ConfigPWM = 77,
+  Recv_Event_Variant_TIM23_ConfigPWM = 83,
+  Recv_Event_Variant_TIM24_ConfigPWM = 84,
 } Plugin_TIM_Recv_Event_Variant;
 
 typedef struct Plugin_GPIO_Recv_Event Plugin_GPIO_Recv_Event;
@@ -256,7 +272,12 @@ struct Plugin_NVIC_Recv_Event {
 
 typedef struct Plugin_TIM_Recv_Event Plugin_TIM_Recv_Event;
 struct Plugin_TIM_Recv_Event {
-  uint8_t counter_enabled;
+  bool enabled;
+  uint8_t polarity;
+  bool clear_enabled;
+  uint8_t output_mode;
+  bool preload_enabled;
+  bool fast_enabled;
 };
 
 typedef union Plugin_Recv_Event_Info Plugin_Recv_Event_Info;

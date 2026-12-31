@@ -521,8 +521,8 @@ Channel_OutputCompare_Mode :: enum u8 {
 
 @(private="file")
 Channel_Polarity :: enum u8 {
-  ActiveHigh,
-  ActiveLow,
+  ActiveHigh = 0,
+  ActiveLow = 1,
 }
 
 @(private="file")
@@ -618,7 +618,7 @@ handle_cr1 :: proc(ctx: ^TIM_Context, memory: ^Memory)
 
   if (diff_bits & (1 << CR1_CEN_Offset)) != 0 {
     event: plugin.Recv_Event
-    event.as.tim.counter_enabled = u8(ctx.tim.CR1 & (1 << CR1_CEN_Offset))
+    event.as.tim.enabled = (ctx.tim.CR1 & (1 << CR1_CEN_Offset)) != 0
     event.variant = u32(ctx.tim_num) + plugin.TIM_CEN_Variant_Start
     enqueue_event(memory, &event, .TIM)
   }
@@ -781,10 +781,14 @@ TIM_handler :: proc(rawctx, this_rawctx: rawptr)
   for should_send_event, idx in ch_cfg_events {
     if should_send_event {
       fmt.printfln("[TODO] Send an event here for channel %d", idx)
+      event: plugin.Recv_Event
+      event.variant = plugin.TIM_ConfigPWM_Variant_Start + u32(ctx.tim_num)
+      event.as.tim = (cast(^plugin.TIM_Recv_Event)(
+        uintptr(&ctx.channels[idx]) + offset_of(TIM_Channel, enabled)
+      ))^
+      enqueue_event(memory, &event, .TIM)
     }
   }
-
-  // TODO: CCMRx
 
   if (ctx.tim.CNT > 0x0000_FFFF) && !ctx.is_32bit {
     fmt.printfln("[WARN] Wrote a 32 bit value in CNT register for TIM%d, which is 16 bit",
