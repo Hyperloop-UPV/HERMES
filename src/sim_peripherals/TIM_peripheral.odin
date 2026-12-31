@@ -494,8 +494,29 @@ Interrupt_Mode :: enum u8 {
 
 @(private="file")
 Channel_Mode :: enum u8 {
-  Output,
-  Input,
+  Output = 0b00,
+  // only output is simulated for now
+  Input_TI4 = 0b01,
+  Input_TI3 = 0b10,
+  Input_TRC = 0b11,
+}
+
+@(private="file")
+Channel_OutputCompare_Mode :: enum u8 {
+  Frozen            = 0b0000,
+  ActiveOnMatch     = 0b0001,
+  InactiveOnMatch   = 0b0010,
+  Toggle            = 0b0011,
+  ForceInactive     = 0b0100,
+  ForceActive       = 0b0101,
+  PWM1              = 0b0110,
+  PWM2              = 0b0111,
+  RetriggerableOPM1 = 0b1000,
+  RetriggerableOPM2 = 0b1001,
+  CombinedPWM1      = 0b1100,
+  CombinedPWM2      = 0b1101,
+  AsymmetricPWM1    = 0b1110,
+  AsymmetricPWM2    = 0b1111,
 }
 
 @(private="file")
@@ -507,9 +528,24 @@ Channel_Polarity :: enum u8 {
 @(private="file")
 TIM_Channel :: struct {
   mode: Channel_Mode,
-  output_enabled: b8,
-  // used when channel is configured as .Output
+  // CCER CCxE bit is 1 (true) or 0 (false)
+  enabled: b8,
+
+  // Fields used when channel is configured as .Output
+
   polarity: Channel_Polarity,
+  // OCxRef is cleared as soon as a High level is detected on ETRF input
+  // (external trigger filter input) (true) or is unaffected (false)
+  clear_enabled: b8,
+  output_mode: Channel_OutputCompare_Mode,
+  // Changes to CCRx are done only on update event / done immediately
+  preload_enabled: b8,
+  // Fast mode is enabled/disabled, only in PWM mode 1 or 2
+  // on disabled, minimum delay to activate CCx output when
+  //    an edge occurs on the trigger input is 5 clock cycles
+  // on enabled, minimum delay is reduced to 3 clock cycles
+  // More info in reference manual.
+  fast_enabled: b8,
 }
 
 @(private="file")
@@ -517,11 +553,6 @@ TIM_Context :: struct {
   tim: ^mcu.TIM,
   // Irq address for the counter
   irq_addr: ^#type proc "c"(),
-
-  // Mask for 32/16 bit timers:
-  // 0x0000_FFFF on 16 bit
-  // 0xFFFF_FFFF on 32 bit
-  cnt_arr_mask: u32,
 
   rcc_enabled_reg: ^u32,
   rcc_enabled_bit: u8,
@@ -538,18 +569,12 @@ TIM_Context :: struct {
    * Timers: {1,8,15,16,17}
    */
   is_break: b8,
-  /* the timer has at least 2 capture compare channels
-   * Timers: {1,2,3,4,5,8,12,15,23,24}
+  /* the timer has at least x capture compare channels
+   * 2 cc channels: Timers: {1,2,3,4,5,8,12,15,23,24}
+   * 3 cc channels: Timers: {1,2,3,4,5,8,23,24}
+   * 4 cc channels: Timers: {1,2,3,4,5,8,23,24}
    */
-  has_cc2: b8,
-  /* the timer has at least 3 capture compare channels
-   * Timers: {1,2,3,4,5,8,23,24}
-   */
-  has_cc3: b8,
-  /* the timer has at least 4 (max) capture compare channels
-   * Timers: {1,2,3,4,5,8,23,24}
-   */
-  has_cc4: b8,
+  has_ccx: [4]b8,
   /* the timer doesn't support counting down or both up and down
    * Timers: {6,7,12,13,14,15,16,17}
    */
@@ -564,6 +589,8 @@ TIM_Context :: struct {
   channels: [4]TIM_Channel,
 
   prev_cr1: u32,
+  prev_ccmr1: u32,
+  prev_ccmr2: u32,
   prev_ccer: u32,
 }
 
@@ -638,7 +665,7 @@ handle_cr1 :: proc(ctx: ^TIM_Context, memory: ^Memory)
 }
 
 @(private="file")
-handle_ccer :: proc(ctx: ^TIM_Context, memory: ^Memory) -> (send_config_event: [4]bool)
+handle_ccer :: proc(ctx: ^TIM_Context, memory: ^Memory, send_cfg_event: ^[4]bool)
 {
   if ctx.tim.CCER == ctx.prev_ccer {
     return
@@ -648,13 +675,21 @@ handle_ccer :: proc(ctx: ^TIM_Context, memory: ^Memory) -> (send_config_event: [
 
   for idx: u32 = 0; idx < 4; idx += 1 {
     channel := &ctx.channels[idx]
-    send_config_event[idx] = (diff_bits & (0x0F << (idx*4))) != 0
+    send_cfg_event[idx] |= (diff_bits & (0x0F << (idx*4))) != 0
 
-    if (diff_bits & (1 << (idx*4 + 0))) != 0 {
-      // CCxE
-      bit := (ctx.tim.CCER >> (idx*4 + 0)) & 1
-      channel.output_enabled = b8(bit)
+    if (diff_bits & (1 << (idx*4 + 3))) != 0 {
+      // CCxNP
+      bit := ctx.tim.CCER & (1 << (idx*4 + 3))
+      if ctx.counting && channel.enabled && channel.mode == .Output && bit != 0 {
+        fmt.eprintfln(
+          "[ERROR] Set bit CC%dNP of TIM%d to '1', when it should be cleared while channel %d is in output mode",
+          idx, ctx.tim_num, idx,
+        )
+        os.exit(1)
+      }
     }
+
+    // reserved bit idx*4 + 2
 
     if (diff_bits & (1 << (idx*4 + 1))) != 0 {
       // CCxP
@@ -662,18 +697,70 @@ handle_ccer :: proc(ctx: ^TIM_Context, memory: ^Memory) -> (send_config_event: [
       channel.polarity = Channel_Polarity(bit)
     }
 
-    // reserved bit idx*4 + 2
+    if (diff_bits & (1 << (idx*4 + 0))) != 0 {
+      // CCxE
+      bit := (ctx.tim.CCER >> (idx*4 + 0)) & 1
+      channel.enabled = b8(bit)
+    }
+  }
 
-    if (diff_bits & (1 << (idx*4 + 3))) != 0 {
-      // CCxNP
-      bit := ctx.tim.CCER & (1 << (idx*4 + 3))
-      if ctx.counting && channel.output_enabled && channel.mode == .Output && bit != 0 {
-        fmt.eprintfln(
-          "[ERROR] Set bit CC%dNP of TIM%d to '1', when it should be cleared while channel %d is in output mode",
-          idx, ctx.tim_num, idx,
+  return
+}
+
+handle_ccmrx :: proc(ctx: ^TIM_Context, memory: ^Memory, ccmrx: ^u32, prev_ccmrx: ^u32, channel_base: u32, send_cfg_event: ^[4]bool)
+{
+  if ccmrx^ == prev_ccmrx^ {
+    return
+  }
+
+  diff_bits := ~(ccmrx^ & prev_ccmrx^)
+
+  // CCMRx bits for output channel are just offset from their base, they still work the same
+  for idx: u32 = 0; idx < 2; idx += 1 {
+    channel := &ctx.channels[channel_base + idx]
+
+    base := idx * 8
+    send_cfg_event[channel_base + idx] |= (
+      0 != (diff_bits & (
+        (1 << (CCMR1_OC1CE_Offset + base)) |
+        (CCMR1_OC1M_Mask << base) |
+        (1 << (CCMR1_OC1PE_Offset + base)) |
+        (1 << (CCMR1_OC1FE_Offset + base)) |
+        (CCMR1_CC1S_Mask << base)
+      ))
+    )
+
+    if send_cfg_event[idx] {
+      if !ctx.has_ccx[channel_base + idx] {
+        fmt.eprintfln("[ERROR] Trying to configure channel %d of timer %d, when it's not part of TIM%d",
+          channel_base + idx, ctx.tim_num, ctx.tim_num,
         )
         os.exit(1)
       }
+    }
+
+    if (diff_bits & (1 << (CCMR1_OC1CE_Offset + base))) != 0 {
+      channel.clear_enabled = (ccmrx^ & (1 << (CCMR1_OC1CE_Offset + base))) != 0
+    }
+
+    if (diff_bits & (CCMR1_OC1M_Mask << base)) != 0 {
+      channel.output_mode = Channel_OutputCompare_Mode(
+        (ccmrx^ & (CCMR1_OC1M_Mask << base)) >> (CCMR1_OC1M_Offset0 + base),
+      )
+    }
+
+    if (diff_bits & (1 << (CCMR1_OC1PE_Offset + base))) != 0 {
+      channel.preload_enabled = (ccmrx^ & (1 << (CCMR1_OC1PE_Offset + base))) != 0
+    }
+
+    if (diff_bits & (1 << (CCMR1_OC1FE_Offset + base))) != 0 {
+      channel.fast_enabled = (ccmrx^ & (1 << (CCMR1_OC1PE_Offset + base))) != 0
+    }
+
+    if (diff_bits & (CCMR1_CC1S_Mask << base)) != 0 {
+      channel.mode = Channel_Mode(
+        (ccmrx^ & (CCMR1_CC1S_Mask << base)) >> (CCMR1_CC1S_Offset + base),
+      )
     }
   }
 
@@ -686,7 +773,10 @@ TIM_handler :: proc(rawctx, this_rawctx: rawptr)
   ctx := cast(^TIM_Context)this_rawctx
 
   handle_cr1(ctx, memory)
-  ch_cfg_events := handle_ccer(ctx, memory)
+  ch_cfg_events: [4]bool
+  handle_ccer(ctx, memory, &ch_cfg_events)
+  handle_ccmrx(ctx, memory, &ctx.tim.CCMR1, &ctx.prev_ccmr1, 0, &ch_cfg_events)
+  handle_ccmrx(ctx, memory, &ctx.tim.CCMR2, &ctx.prev_ccmr2, 2, &ch_cfg_events)
 
   for should_send_event, idx in ch_cfg_events {
     if should_send_event {
@@ -765,8 +855,8 @@ TIM_step :: proc(rawctx, this_rawctx: rawptr, step_time: time.Duration)
     } else {
       // upcounter
       new_cnt = i64(ctx.tim.CNT) - time_change
-      if new_cnt >= i64(ctx.tim.ARR & ctx.cnt_arr_mask) {
-        new_cnt = new_cnt - i64(ctx.tim.ARR & ctx.cnt_arr_mask)
+      if new_cnt >= i64(ctx.tim.ARR) {
+        new_cnt = new_cnt - i64(ctx.tim.ARR)
 
         // Edge aligned or interrupt when up
         shouldCallInterrupt = ctx.interrupt_mode == .Up || ctx.interrupt_mode == .UpDown
@@ -788,7 +878,7 @@ TIM_step :: proc(rawctx, this_rawctx: rawptr, step_time: time.Duration)
       ctx.tim.CR1 = newCR1
     }
 
-    ctx.tim.CNT = u32(new_cnt) & ctx.cnt_arr_mask
+    ctx.tim.CNT = u32(new_cnt)
   }
 }
 
@@ -806,9 +896,9 @@ TIM1_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB2ENR_TIM1EN_Offset
   ctx.is_32bit = true
   ctx.is_break = true
-  ctx.has_cc2 = true
-  ctx.has_cc3 = true
-  ctx.has_cc4 = true
+  ctx.has_ccx[2-1] = true
+  ctx.has_ccx[3-1] = true
+  ctx.has_ccx[4-1] = true
   ctx.only_supports_upcounting = false
 
   return TIM_generic_setup(memory, ctx)
@@ -827,9 +917,9 @@ TIM2_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1LENR_TIM2EN_Offset
   ctx.is_32bit = false
   ctx.is_break = false
-  ctx.has_cc2 = true
-  ctx.has_cc3 = true
-  ctx.has_cc4 = true
+  ctx.has_ccx[2-1] = true
+  ctx.has_ccx[3-1] = true
+  ctx.has_ccx[4-1] = true
   ctx.only_supports_upcounting = false
 
   return TIM_generic_setup(memory, ctx)
@@ -848,9 +938,9 @@ TIM3_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1LENR_TIM3EN_Offset
   ctx.is_32bit = false
   ctx.is_break = false
-  ctx.has_cc2 = true
-  ctx.has_cc3 = true
-  ctx.has_cc4 = true
+  ctx.has_ccx[2-1] = true
+  ctx.has_ccx[3-1] = true
+  ctx.has_ccx[4-1] = true
   ctx.only_supports_upcounting = false
 
   return TIM_generic_setup(memory, ctx)
@@ -869,9 +959,9 @@ TIM4_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1LENR_TIM4EN_Offset
   ctx.is_32bit = false
   ctx.is_break = false
-  ctx.has_cc2 = true
-  ctx.has_cc3 = true
-  ctx.has_cc4 = true
+  ctx.has_ccx[2-1] = true
+  ctx.has_ccx[3-1] = true
+  ctx.has_ccx[4-1] = true
   ctx.only_supports_upcounting = false
 
   return TIM_generic_setup(memory, ctx)
@@ -890,9 +980,9 @@ TIM5_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1LENR_TIM5EN_Offset
   ctx.is_32bit = true
   ctx.is_break = false
-  ctx.has_cc2 = true
-  ctx.has_cc3 = true
-  ctx.has_cc4 = true
+  ctx.has_ccx[2-1] = true
+  ctx.has_ccx[3-1] = true
+  ctx.has_ccx[4-1] = true
   ctx.only_supports_upcounting = false
 
   return TIM_generic_setup(memory, ctx)
@@ -912,9 +1002,9 @@ TIM6_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1LENR_TIM6EN_Offset
   ctx.is_32bit = false
   ctx.is_break = false
-  ctx.has_cc2 = false
-  ctx.has_cc3 = false
-  ctx.has_cc4 = false
+  ctx.has_ccx[2-1] = false
+  ctx.has_ccx[3-1] = false
+  ctx.has_ccx[4-1] = false
   ctx.only_supports_upcounting = true
 
   return TIM_generic_setup(memory, ctx)
@@ -933,9 +1023,9 @@ TIM7_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1LENR_TIM7EN_Offset
   ctx.is_32bit = false
   ctx.is_break = false
-  ctx.has_cc2 = false
-  ctx.has_cc3 = false
-  ctx.has_cc4 = false
+  ctx.has_ccx[2-1] = false
+  ctx.has_ccx[3-1] = false
+  ctx.has_ccx[4-1] = false
   ctx.only_supports_upcounting = true
 
   return TIM_generic_setup(memory, ctx)
@@ -954,9 +1044,9 @@ TIM8_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB2ENR_TIM8EN_Offset
   ctx.is_32bit = false
   ctx.is_break = true
-  ctx.has_cc2 = true
-  ctx.has_cc3 = true
-  ctx.has_cc4 = true
+  ctx.has_ccx[2-1] = true
+  ctx.has_ccx[3-1] = true
+  ctx.has_ccx[4-1] = true
   ctx.only_supports_upcounting = false
 
   return TIM_generic_setup(memory, ctx)
@@ -976,9 +1066,9 @@ TIM12_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1LENR_TIM12EN_Offset
   ctx.is_32bit = false
   ctx.is_break = false
-  ctx.has_cc2 = true
-  ctx.has_cc3 = false
-  ctx.has_cc4 = false
+  ctx.has_ccx[2-1] = true
+  ctx.has_ccx[3-1] = false
+  ctx.has_ccx[4-1] = false
   ctx.only_supports_upcounting = true
 
   return TIM_generic_setup(memory, ctx)
@@ -998,9 +1088,9 @@ TIM13_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1LENR_TIM13EN_Offset
   ctx.is_32bit = false
   ctx.is_break = false
-  ctx.has_cc2 = false
-  ctx.has_cc3 = false
-  ctx.has_cc4 = false
+  ctx.has_ccx[2-1] = false
+  ctx.has_ccx[3-1] = false
+  ctx.has_ccx[4-1] = false
   ctx.only_supports_upcounting = true
 
   return TIM_generic_setup(memory, ctx)
@@ -1020,9 +1110,9 @@ TIM14_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1LENR_TIM14EN_Offset
   ctx.is_32bit = false
   ctx.is_break = false
-  ctx.has_cc2 = false
-  ctx.has_cc3 = false
-  ctx.has_cc4 = false
+  ctx.has_ccx[2-1] = false
+  ctx.has_ccx[3-1] = false
+  ctx.has_ccx[4-1] = false
   ctx.only_supports_upcounting = true
 
   return TIM_generic_setup(memory, ctx)
@@ -1041,9 +1131,9 @@ TIM15_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB2ENR_TIM15EN_Offset
   ctx.is_32bit = false
   ctx.is_break = true
-  ctx.has_cc2 = true
-  ctx.has_cc3 = false
-  ctx.has_cc4 = false
+  ctx.has_ccx[2-1] = true
+  ctx.has_ccx[3-1] = false
+  ctx.has_ccx[4-1] = false
   ctx.only_supports_upcounting = true
 
   return TIM_generic_setup(memory, ctx)
@@ -1062,9 +1152,9 @@ TIM16_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB2ENR_TIM16EN_Offset
   ctx.is_32bit = false
   ctx.is_break = true
-  ctx.has_cc2 = false
-  ctx.has_cc3 = false
-  ctx.has_cc4 = false
+  ctx.has_ccx[2-1] = false
+  ctx.has_ccx[3-1] = false
+  ctx.has_ccx[4-1] = false
   ctx.only_supports_upcounting = true
 
   return TIM_generic_setup(memory, ctx)
@@ -1083,9 +1173,9 @@ TIM17_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB2ENR_TIM17EN_Offset
   ctx.is_32bit = false
   ctx.is_break = true
-  ctx.has_cc2 = false
-  ctx.has_cc3 = false
-  ctx.has_cc4 = false
+  ctx.has_ccx[2-1] = false
+  ctx.has_ccx[3-1] = false
+  ctx.has_ccx[4-1] = false
   ctx.only_supports_upcounting = true
 
   return TIM_generic_setup(memory, ctx)
@@ -1104,9 +1194,9 @@ TIM23_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1HENR_TIM23EN_Offset
   ctx.is_32bit = true
   ctx.is_break = false
-  ctx.has_cc2 = true
-  ctx.has_cc3 = true
-  ctx.has_cc4 = true
+  ctx.has_ccx[2-1] = true
+  ctx.has_ccx[3-1] = true
+  ctx.has_ccx[4-1] = true
   ctx.only_supports_upcounting = false
 
   return TIM_generic_setup(memory, ctx)
@@ -1125,9 +1215,9 @@ TIM24_setup :: proc(rawctx: rawptr) -> rawptr
   ctx.rcc_enabled_bit = RCC_APB1HENR_TIM24EN_Offset
   ctx.is_32bit = true
   ctx.is_break = false
-  ctx.has_cc2 = true
-  ctx.has_cc3 = true
-  ctx.has_cc4 = true
+  ctx.has_ccx[2-1] = true
+  ctx.has_ccx[3-1] = true
+  ctx.has_ccx[4-1] = true
   ctx.only_supports_upcounting = false
 
   return TIM_generic_setup(memory, ctx)
@@ -1140,11 +1230,9 @@ TIM_generic_setup :: proc(memory: ^Memory, ctx: ^TIM_Context) -> rawptr
   vector_base := uintptr(memory.arena_base) + uintptr(scb.VTOR)
   ctx.irq_addr = cast(^#type proc "c"())(vector_base + uintptr(ctx.irq_num) * size_of(rawptr))
 
-  if ctx.is_32bit {
-    ctx.cnt_arr_mask = 0xFFFF_FFFF
-  } else {
-    ctx.cnt_arr_mask = 0x0000_FFFF
-  }
+  // no timer has only one capture compare channel
+  // either 0 or (>=2)
+  ctx.has_ccx[0] = ctx.has_ccx[1]
 
   return ctx
 }
