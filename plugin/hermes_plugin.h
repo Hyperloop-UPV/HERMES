@@ -15,7 +15,7 @@
 
 #define PLUGIN_API_VERSION_MAJOR 0
 #define PLUGIN_API_VERSION_MINOR 3
-#define PLUGIN_API_VERSION_PATCH 1
+#define PLUGIN_API_VERSION_PATCH 2
 #define PLUGIN_API_VERSION \
   PLUGIN_API_VERSION_MAJOR "." \
   PLUGIN_API_VERSION_MINOR "." \
@@ -205,54 +205,9 @@ typedef enum Plugin_NVIC_Recv_Event_Variant{
 } Plugin_NVIC_Recv_Event_Variant;
 
 typedef enum Plugin_TIM_Recv_Event_Variant{
-  Recv_Event_Variant_TIM1_UP_Interrupt = 1,
-  Recv_Event_Variant_TIM2_UP_Interrupt = 2,
-  Recv_Event_Variant_TIM3_UP_Interrupt = 3,
-  Recv_Event_Variant_TIM4_UP_Interrupt = 4,
-  Recv_Event_Variant_TIM5_UP_Interrupt = 5,
-  Recv_Event_Variant_TIM6_UP_Interrupt = 6,
-  Recv_Event_Variant_TIM7_UP_Interrupt = 7,
-  Recv_Event_Variant_TIM8_UP_Interrupt = 8,
-  Recv_Event_Variant_TIM12_UP_Interrupt = 12,
-  Recv_Event_Variant_TIM13_UP_Interrupt = 13,
-  Recv_Event_Variant_TIM14_UP_Interrupt = 14,
-  Recv_Event_Variant_TIM15_UP_Interrupt = 15,
-  Recv_Event_Variant_TIM16_UP_Interrupt = 16,
-  Recv_Event_Variant_TIM17_UP_Interrupt = 17,
-  Recv_Event_Variant_TIM23_UP_Interrupt = 23,
-  Recv_Event_Variant_TIM24_UP_Interrupt = 24,
-  Recv_Event_Variant_TIM1_CEN = 31,
-  Recv_Event_Variant_TIM2_CEN = 32,
-  Recv_Event_Variant_TIM3_CEN = 33,
-  Recv_Event_Variant_TIM4_CEN = 34,
-  Recv_Event_Variant_TIM5_CEN = 35,
-  Recv_Event_Variant_TIM6_CEN = 36,
-  Recv_Event_Variant_TIM7_CEN = 37,
-  Recv_Event_Variant_TIM8_CEN = 38,
-  Recv_Event_Variant_TIM12_CEN = 42,
-  Recv_Event_Variant_TIM13_CEN = 43,
-  Recv_Event_Variant_TIM14_CEN = 44,
-  Recv_Event_Variant_TIM15_CEN = 45,
-  Recv_Event_Variant_TIM16_CEN = 46,
-  Recv_Event_Variant_TIM17_CEN = 47,
-  Recv_Event_Variant_TIM23_CEN = 53,
-  Recv_Event_Variant_TIM24_CEN = 54,
-  Recv_Event_Variant_TIM1_ConfigPWM = 61,
-  Recv_Event_Variant_TIM2_ConfigPWM = 62,
-  Recv_Event_Variant_TIM3_ConfigPWM = 63,
-  Recv_Event_Variant_TIM4_ConfigPWM = 64,
-  Recv_Event_Variant_TIM5_ConfigPWM = 65,
-  Recv_Event_Variant_TIM6_ConfigPWM = 66,
-  Recv_Event_Variant_TIM7_ConfigPWM = 67,
-  Recv_Event_Variant_TIM8_ConfigPWM = 68,
-  Recv_Event_Variant_TIM12_ConfigPWM = 72,
-  Recv_Event_Variant_TIM13_ConfigPWM = 73,
-  Recv_Event_Variant_TIM14_ConfigPWM = 74,
-  Recv_Event_Variant_TIM15_ConfigPWM = 75,
-  Recv_Event_Variant_TIM16_ConfigPWM = 76,
-  Recv_Event_Variant_TIM17_ConfigPWM = 77,
-  Recv_Event_Variant_TIM23_ConfigPWM = 83,
-  Recv_Event_Variant_TIM24_ConfigPWM = 84,
+  Recv_Event_Variant_TIM_UP_Interrupt = 0,
+  Recv_Event_Variant_TIM_CEN = 1,
+  Recv_Event_Variant_TIM_ConfigPWM = 2,
 } Plugin_TIM_Recv_Event_Variant;
 
 typedef struct Plugin_GPIO_Recv_Event Plugin_GPIO_Recv_Event;
@@ -278,6 +233,8 @@ struct Plugin_TIM_Recv_Event {
   uint8_t output_mode;
   bool preload_enabled;
   bool fast_enabled;
+  uint8_t channel;
+  uint8_t tim_num;
 };
 
 typedef union Plugin_Recv_Event_Info Plugin_Recv_Event_Info;

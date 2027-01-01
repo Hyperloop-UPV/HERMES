@@ -16,7 +16,7 @@ import "core:dynlib"
 
 API_VERSION_MAJOR :: "0"
 API_VERSION_MINOR :: "3"
-API_VERSION_PATCH :: "1"
+API_VERSION_PATCH :: "2"
 API_VERSION :: API_VERSION_MAJOR + "." + API_VERSION_MINOR + "." + API_VERSION_PATCH
 
 /*
@@ -271,92 +271,20 @@ NVIC_Recv_Event_Variant :: enum u32 {
   NVIC_Interrupt = 0,
 }
 
-TIM_CEN_Variant_Start :: 30
-TIM_ConfigPWM_Variant_Start :: 60
-
 /* TIM event variants */
 TIM_Recv_Event_Variant :: enum u32 {
   /* Some timers don't exist */
   /* TIM interrupt got called */
 
-  TIM1_UP_Interrupt = 1,
-  TIM2_UP_Interrupt = 2,
-  TIM3_UP_Interrupt = 3,
-  TIM4_UP_Interrupt = 4,
-  TIM5_UP_Interrupt = 5,
-  TIM6_UP_Interrupt = 6,
-  TIM7_UP_Interrupt = 7,
-  TIM8_UP_Interrupt = 8,
-  //TIM9_UP_Interrupt = 9,
-  //TIM10_UP_Interrupt = 10,
-  //TIM11_UP_Interrupt = 11,
-  TIM12_UP_Interrupt = 12,
-  TIM13_UP_Interrupt = 13,
-  TIM14_UP_Interrupt = 14,
-  TIM15_UP_Interrupt = 15,
-  TIM16_UP_Interrupt = 16,
-  TIM17_UP_Interrupt = 17,
-  //TIM18_UP_Interrupt = 18,
-  //TIM19_UP_Interrupt = 19,
-  //TIM20_UP_Interrupt = 20,
-  //TIM21_UP_Interrupt = 21,
-  //TIM22_UP_Interrupt = 22,
-  TIM23_UP_Interrupt = 23,
-  TIM24_UP_Interrupt = 24,
+  TIM_UP_Interrupt = 0,
 
   /* TIM counter was enabled/disabled */
 
-  TIM1_CEN = TIM_CEN_Variant_Start + 1,
-  TIM2_CEN = TIM_CEN_Variant_Start + 2,
-  TIM3_CEN = TIM_CEN_Variant_Start + 3,
-  TIM4_CEN = TIM_CEN_Variant_Start + 4,
-  TIM5_CEN = TIM_CEN_Variant_Start + 5,
-  TIM6_CEN = TIM_CEN_Variant_Start + 6,
-  TIM7_CEN = TIM_CEN_Variant_Start + 7,
-  TIM8_CEN = TIM_CEN_Variant_Start + 8,
-  //TIM9_CEN = TIM_CEN_Variant_Start + 9,
-  //TIM10_CEN = TIM_CEN_Variant_Start + 10,
-  //TIM11_CEN = TIM_CEN_Variant_Start + 11,
-  TIM12_CEN = TIM_CEN_Variant_Start + 12,
-  TIM13_CEN = TIM_CEN_Variant_Start + 13,
-  TIM14_CEN = TIM_CEN_Variant_Start + 14,
-  TIM15_CEN = TIM_CEN_Variant_Start + 15,
-  TIM16_CEN = TIM_CEN_Variant_Start + 16,
-  TIM17_CEN = TIM_CEN_Variant_Start + 17,
-  //TIM18_CEN = TIM_CEN_Variant_Start + 18,
-  //TIM19_CEN = TIM_CEN_Variant_Start + 19,
-  //TIM20_CEN = TIM_CEN_Variant_Start + 20,
-  //TIM21_CEN = TIM_CEN_Variant_Start + 21,
-  //TIM22_CEN = TIM_CEN_Variant_Start + 22,
-  TIM23_CEN = TIM_CEN_Variant_Start + 23,
-  TIM24_CEN = TIM_CEN_Variant_Start + 24,
+  TIM_CEN = 1,
 
   /* a configuration was changed for a PWM */
 
-  TIM1_ConfigPWM = TIM_ConfigPWM_Variant_Start + 1,
-  TIM2_ConfigPWM = TIM_ConfigPWM_Variant_Start + 2,
-  TIM3_ConfigPWM = TIM_ConfigPWM_Variant_Start + 3,
-  TIM4_ConfigPWM = TIM_ConfigPWM_Variant_Start + 4,
-  TIM5_ConfigPWM = TIM_ConfigPWM_Variant_Start + 5,
-  TIM6_ConfigPWM = TIM_ConfigPWM_Variant_Start + 6,
-  TIM7_ConfigPWM = TIM_ConfigPWM_Variant_Start + 7,
-  TIM8_ConfigPWM = TIM_ConfigPWM_Variant_Start + 8,
-  //TIM9_ConfigPWM = TIM_ConfigPWM_Variant_Start + 9,
-  //TIM10_ConfigPWM = TIM_ConfigPWM_Variant_Start + 10,
-  //TIM11_ConfigPWM = TIM_ConfigPWM_Variant_Start + 11,
-  TIM12_ConfigPWM = TIM_ConfigPWM_Variant_Start + 12,
-  TIM13_ConfigPWM = TIM_ConfigPWM_Variant_Start + 13,
-  TIM14_ConfigPWM = TIM_ConfigPWM_Variant_Start + 14,
-  TIM15_ConfigPWM = TIM_ConfigPWM_Variant_Start + 15,
-  TIM16_ConfigPWM = TIM_ConfigPWM_Variant_Start + 16,
-  TIM17_ConfigPWM = TIM_ConfigPWM_Variant_Start + 17,
-  //TIM18_ConfigPWM = TIM_ConfigPWM_Variant_Start + 18,
-  //TIM19_ConfigPWM = TIM_ConfigPWM_Variant_Start + 19,
-  //TIM20_ConfigPWM = TIM_ConfigPWM_Variant_Start + 20,
-  //TIM21_ConfigPWM = TIM_ConfigPWM_Variant_Start + 21,
-  //TIM22_ConfigPWM = TIM_ConfigPWM_Variant_Start + 22,
-  TIM23_ConfigPWM = TIM_ConfigPWM_Variant_Start + 23,
-  TIM24_ConfigPWM = TIM_ConfigPWM_Variant_Start + 24,
+  TIM_ConfigPWM = 2,
 }
 
 Recv_Event_Variant :: struct #raw_union {
@@ -424,16 +352,26 @@ TIM_Recv_Event :: struct {
    *  (see OCxM in ref manual)
    */
   output_mode: u8,
+
   /* when event variant is TIMx_CEN, 0
    * when event variant is TIMx_ConfigPWM, if the channel has preload enabled,
    *   so CCRx changes are only done in update event (true) or immediately (false)
    */
   preload_enabled: b8,
+
   /* when event variant is TIMx_CEN, 0
    * when event variant is TIMx_ConfigPWM, if the channel has fast mode enabled
    *   (see OCxFE in ref manual)
    */
   fast_enabled: b8,
+
+  /* when event variant is TIMx_CEN, 0
+   * when event variant is TIMx_ConfigPWM, the channel index - 1 (from 0 to 5)
+   */
+  channel: u8,
+
+  /* Always the timer number as in 12 in TIM12 */
+  tim_num: u8,
 }
 
 Recv_Event_Info :: struct #raw_union {

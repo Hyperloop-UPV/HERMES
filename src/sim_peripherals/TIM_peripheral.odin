@@ -601,7 +601,8 @@ call_update_interrupt :: proc(memory: ^Memory, ctx: ^TIM_Context)
   ctx.irq_addr^()
 
   event: plugin.Recv_Event
-  event.variant = u32(ctx.tim_num)
+  event.variant = u32(plugin.TIM_Recv_Event_Variant.TIM_UP_Interrupt)
+  event.as.tim.tim_num = ctx.tim_num
   enqueue_event(memory, &event, .TIM)
 }
 
@@ -619,7 +620,8 @@ handle_cr1 :: proc(ctx: ^TIM_Context, memory: ^Memory)
   if (diff_bits & (1 << CR1_CEN_Offset)) != 0 {
     event: plugin.Recv_Event
     event.as.tim.enabled = (ctx.tim.CR1 & (1 << CR1_CEN_Offset)) != 0
-    event.variant = u32(ctx.tim_num) + plugin.TIM_CEN_Variant_Start
+    event.variant = u32(plugin.TIM_Recv_Event_Variant.TIM_CEN)
+    event.as.tim.tim_num = ctx.tim_num
     enqueue_event(memory, &event, .TIM)
   }
 
@@ -782,10 +784,12 @@ TIM_handler :: proc(rawctx, this_rawctx: rawptr)
     if should_send_event {
       fmt.printfln("[TODO] Send an event here for channel %d", idx)
       event: plugin.Recv_Event
-      event.variant = plugin.TIM_ConfigPWM_Variant_Start + u32(ctx.tim_num)
+      event.variant = u32(plugin.TIM_Recv_Event_Variant.TIM_ConfigPWM)
       event.as.tim = (cast(^plugin.TIM_Recv_Event)(
         uintptr(&ctx.channels[idx]) + offset_of(TIM_Channel, enabled)
       ))^
+      event.as.tim.channel = u8(idx)
+      event.as.tim.tim_num = ctx.tim_num
       enqueue_event(memory, &event, .TIM)
     }
   }

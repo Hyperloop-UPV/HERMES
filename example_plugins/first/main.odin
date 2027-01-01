@@ -61,39 +61,65 @@ Plugin_update :: proc "c"(plugin_rawmem: rawptr) -> (end_early: bool)
   event: plugin.Recv_Event
   for plugin_mem.api.poll_event(plugin_mem.api.channel, &event) {
     switch plugin.Recv_Event_Kind(event.kind) {
-      case .Quit: {}
-      case .Count: {}
+    case .Quit: {}
+    case .Count: {}
 
-      case .GPIO: {
-        fmt.printfln("GPIO P%c%d modified in %s board. New value: %d",
-          u8(event.variant / 0x10) + 'A',
-          event.variant % 0x10,
-          event.board_name,
-          event.as.gpio.value,
-        )
-      }
-
-      case .SysTick: {
-        fmt.println("SysTick interrupt got called")
-      }
-
-      case .NVIC: {
-        fmt.printfln("NVIC interrupt idx %u got called",
-          event.as.nvic.interrupt_idx,
-        )
-      }
-
-      case .TIM: {
-        if event.variant > plugin.TIM_CEN_Variant_Start {
-          fmt.printfln("TIM%d counter %s",
-            event.variant - plugin.TIM_CEN_Variant_Start,
-            "enabled" if event.as.tim.enabled else "disabled",
-          )
-        } else {
-          fmt.printfln("TIM%d interrupt got called", event.variant)
-        }
-      }
+    case .GPIO: {
+      fmt.printfln("GPIO P%c%d modified in %s board. New value: %d",
+        u8(event.variant / 0x10) + 'A',
+        event.variant % 0x10,
+        event.board_name,
+        event.as.gpio.value,
+      )
     }
+
+    case .SysTick: {
+      fmt.println("SysTick interrupt got called")
+    }
+
+    case .NVIC: {
+      fmt.printfln("NVIC interrupt idx %u got called",
+        event.as.nvic.interrupt_idx,
+      )
+    }
+
+    case .TIM: {
+      switch plugin.TIM_Recv_Event_Variant(event.variant) {
+      case .TIM_UP_Interrupt: {
+        fmt.printfln("TIM%d interrupt got called", event.as.tim.tim_num)
+      }
+
+      case .TIM_CEN: {
+        fmt.printfln("TIM%d counter %s",
+          event.as.tim.tim_num,
+          "enabled" if event.as.tim.enabled else "disabled",
+        )
+      }
+
+      case .TIM_ConfigPWM: {
+        tim := &event.as.tim
+        fmt.printf(
+          "TIM%d PWM channel %d configured:\n" +
+          "  enabled: %v\n" +
+          "  polarity: %s\n" +
+          "  clear enabled: %v\n" +
+          "  output mode: %x\n" +
+          "  preload enabled: %v\n" +
+          "  fast enabled: %v\n",
+          tim.tim_num, tim.channel,
+          tim.enabled,
+          tim.polarity,
+          tim.clear_enabled,
+          tim.output_mode,
+          tim.preload_enabled,
+          tim.fast_enabled,
+        )
+      }
+
+      } // end of switch
+    }
+
+    } // end of switch
   }
 
   time.sleep(200*time.Millisecond)
