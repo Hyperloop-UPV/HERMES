@@ -278,25 +278,25 @@ SimArray :: [mcu.PERIPHERAL_COUNT]Sim_Data {
   {Stub_setup, Stub_step, Stub_handler, nil}, /* DMAMUX2_ChannelStatus */
   {Stub_setup, Stub_step, Stub_handler, nil}, /* DMAMUX2_RequestGenStatus */
 
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA2 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA2_Stream0 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA2_Stream1 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA2_Stream2 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA2_Stream3 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA2_Stream4 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA2_Stream5 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA2_Stream6 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA2_Stream7 */
+  {DMA2_setup, DMA_controller_step, DMA_controller_handler, nil}, /* DMA2 */
+  {DMA2_Stream0_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA2_Stream0 */
+  {DMA2_Stream1_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA2_Stream1 */
+  {DMA2_Stream2_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA2_Stream2 */
+  {DMA2_Stream3_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA2_Stream3 */
+  {DMA2_Stream4_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA2_Stream4 */
+  {DMA2_Stream5_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA2_Stream5 */
+  {DMA2_Stream6_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA2_Stream6 */
+  {DMA2_Stream7_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA2_Stream7 */
 
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA1 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA1_Stream0 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA1_Stream1 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA1_Stream2 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA1_Stream3 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA1_Stream4 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA1_Stream5 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA1_Stream6 */
-  {Stub_setup, Stub_step, Stub_handler, nil}, /* DMA1_Stream7 */
+  {DMA1_setup, DMA_controller_step, DMA_controller_handler, nil}, /* DMA1 */
+  {DMA1_Stream0_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA1_Stream0 */
+  {DMA1_Stream1_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA1_Stream1 */
+  {DMA1_Stream2_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA1_Stream2 */
+  {DMA1_Stream3_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA1_Stream3 */
+  {DMA1_Stream4_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA1_Stream4 */
+  {DMA1_Stream5_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA1_Stream5 */
+  {DMA1_Stream6_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA1_Stream6 */
+  {DMA1_Stream7_setup, DMA_Stream_step, DMA_Stream_handler, nil}, /* DMA1_Stream7 */
 
   {Stub_setup, Stub_step, Stub_handler, nil}, /* DMAMUX1 */
   {Stub_setup, Stub_step, Stub_handler, nil}, /* DMAMUX1_Channel0 */
